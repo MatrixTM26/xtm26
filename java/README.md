@@ -29,10 +29,23 @@ Tanpa argumen, di terminal akan muncul menu (panah, Enter, q). Demo juga bisa di
 ```sh
 java -jar target/tool.jar border table
 java -jar target/tool.jar logger --level=verbose --log-file=logs/app.log
-java -jar target/tool.jar --help
+java -jar target/tool.jar -h
 ```
 
 Demo: `help` `platform` `logger` `border` `table` `prompt` `keyboard` `signal` `clear` `failure`
+
+### `UnsupportedClassVersionError` saat dijalankan
+
+Pesan `class file version 69.0 ... up to 65.0` berarti jar sudah dibuild dengan Java 25, tetapi perintah `java` masih Java 21. Arahkan `java` ke JDK 25 (untuk zsh, tulis di `~/.zshrc`):
+
+```sh
+echo 'export JAVA_HOME=$PREFIX/lib/jvm/java-25-openjdk' >> ~/.bashrc
+echo 'export PATH=$JAVA_HOME/bin:$PATH' >> ~/.bashrc
+source ~/.bashrc
+java -version
+```
+
+Jika folder itu tidak ada, pakai path `runtime:` yang ditampilkan `mvn -version`.
 
 Saat compile akan muncul peringatan `sun.misc.Signal is internal proprietary API`. Ini memang diharapkan: JDK tidak punya API publik untuk menangkap sinyal terminal.
 
