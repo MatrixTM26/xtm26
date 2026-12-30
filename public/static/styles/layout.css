@@ -1,0 +1,216 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 24px;
+}
+body {
+    color: var(--ink);
+    font:
+        1.25rem/1.5 Iceland,
+        sans-serif;
+    background: linear-gradient(115deg, var(--facet) 25%, transparent 25% 60%, var(--facet) 60% 75%, transparent 75%) fixed var(--bg);
+}
+a {
+    color: inherit;
+}
+ul {
+    list-style: none;
+}
+h1,
+h2 {
+    font-family: Tourney, sans-serif;
+    line-height: 1.1;
+}
+h1 {
+    font-size: clamp(2.8rem, 9vw, 5.5rem);
+    font-weight: 800;
+}
+h2 {
+    font-size: clamp(1.8rem, 6vw, 2.6rem);
+}
+h3 {
+    margin-top: 12px;
+    color: var(--muted);
+    font-weight: 400;
+}
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 48px 20px 140px;
+}
+.hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    align-items: center;
+    gap: 24px;
+    min-height: 60svh;
+}
+.hero p {
+    max-width: 46ch;
+    margin-top: 16px;
+}
+.hero svg {
+    width: 100%;
+    filter: drop-shadow(0 14px 12px rgb(0 0 0 / 0.35));
+}
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.chips a {
+    padding: 2px 14px 2px 10px;
+    background: var(--paper);
+    border-left: 6px solid var(--tone);
+    text-decoration: none;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+
+.lift {
+    filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.25));
+}
+.sheet {
+    --fold: 48px;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: clamp(20px, 5vw, 40px);
+    background: var(--paper);
+    border-top: 4px solid var(--tone);
+    clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+}
+.sheet::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--fold);
+    height: var(--fold);
+    background: linear-gradient(225deg, transparent 50%, var(--tone) 50%);
+}
+.title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+.title i {
+    color: var(--tone);
+}
+.muted {
+    color: var(--muted);
+}
+
+.stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.stack li {
+    padding: 2px 12px;
+    border: 1px dashed var(--crease);
+}
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 14px;
+}
+.features li {
+    padding: 18px;
+    background: linear-gradient(135deg, var(--paper) 50%, var(--bg) 160%);
+    border: 1px solid var(--crease);
+}
+.features i {
+    color: var(--tone);
+}
+.features h4 {
+    margin: 8px 0 4px;
+    font:
+        600 1.15rem Tourney,
+        sans-serif;
+}
+.features p {
+    color: var(--muted);
+}
+
+footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--muted);
+}
+footer a {
+    margin-right: 16px;
+}
+
+.dock {
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    gap: 2px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    overflow-x: auto;
+    padding: 6px;
+    background: var(--paper);
+    border: 1px solid var(--crease);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.dock a,
+.dock button {
+    display: grid;
+    flex: 0 0 auto;
+    justify-items: center;
+    gap: 4px;
+    min-width: 58px;
+    padding: 8px 6px;
+    font:
+        0.85rem Iceland,
+        sans-serif;
+    color: var(--ink);
+    text-decoration: none;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.dock a:hover,
+.dock button:hover {
+    background: var(--bg);
+}
+
+@media (max-width: 640px) {
+    .hero {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+    }
+    .hero svg {
+        order: -1;
+        max-width: 220px;
+        margin: 0 auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
