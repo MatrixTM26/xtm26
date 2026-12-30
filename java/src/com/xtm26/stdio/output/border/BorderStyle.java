@@ -1,0 +1,28 @@
+package com.xtm26.stdio.output.border;
+
+import com.xtm26.string.naming.KeyName;
+import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.platform.PlatformDetector;
+
+public enum BorderStyle {
+    Rounded,
+    Square,
+    Heavy,
+    Double,
+    Ascii,
+    Plain;
+
+    public enum Part { TopLeft, TopRight, BottomLeft, BottomRight, Horizontal, Vertical, TopJoin, BottomJoin, LeftJoin, RightJoin, Cross }
+
+    private enum Resource { Stdio, Config, Output, Border, BorderStyle }
+
+    public String Glyphs() {
+        var Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Border, Resource.BorderStyle);
+        var Choice = PlatformDetector.CanEncode(Settings.Text(this)) ? this : Ascii;
+        var Glyphs = Settings.Text(Choice);
+        if (Glyphs.length() != Part.values().length) {
+            throw Settings.Invalid(KeyName.Of(Choice), null);
+        }
+        return Glyphs;
+    }
+}

@@ -6,8 +6,6 @@ public final class Symbol {
     public static final String RightSquareBracket = "]";
     public static final String LeftCurlyBrace = "{";
     public static final String RightCurlyBrace = "}";
-    public static final String LeftParenthesis = "(";
-    public static final String RightParenthesis = ")";
     public static final String VerticalLine = "|";
     public static final String HorizontalLine = "—";
     public static final String CircleDot = "•";
@@ -20,13 +18,11 @@ public final class Symbol {
     public static final String Colon = ":";
     public static final String Semicolon = ";";
     public static final String Dash = "-";
-    public static final String Arrow = "→";
     public static final String Pointer = "❯";
-    public static final String CheckMark = "✔";
-    public static final String CrossMark = "✖";
     public static final String Ellipsis = "...";
     public static final String TextToken = "%s";
     public static final String LineToken = "%n";
+    public static final String Plus = "+";
     public static final String Empty = "";
 
     private Symbol() {}

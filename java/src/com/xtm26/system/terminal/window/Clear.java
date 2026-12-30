@@ -4,6 +4,7 @@ import com.xtm26.string.character.escape.Escape;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.platform.PlatformDetector;
+import com.xtm26.system.terminal.TerminalWriter;
 import com.xtm26.system.process.ProcessRunner;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
@@ -20,7 +21,7 @@ public final class Clear {
             return;
         }
         if (AnsiSupport.IsEnabled()) {
-            Write(Escape.CursorHome + Escape.ClearScreen + Escape.ClearScrollback);
+            TerminalWriter.Write(Escape.CursorHome + Escape.ClearScreen + Escape.ClearScrollback);
             return;
         }
         var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.Clear);
@@ -32,11 +33,11 @@ public final class Clear {
             return;
         }
         if (AnsiSupport.IsEnabled()) {
-            Write(Escape.CarriageReturn + Escape.ClearLine);
+            TerminalWriter.Write(Escape.CarriageReturn + Escape.ClearLine);
             return;
         }
         var Width = Math.max(WindowSizeDetector.Detect().Columns() - 1, 0);
-        Write(Escape.CarriageReturn + Symbol.Space.repeat(Width) + Escape.CarriageReturn);
+        TerminalWriter.Write(Escape.CarriageReturn + Symbol.Space.repeat(Width) + Escape.CarriageReturn);
     }
 
     public static void Above(int Lines) {
@@ -44,12 +45,7 @@ public final class Clear {
             return;
         }
         for (var Index = 0; Index < Lines; Index++) {
-            Write(Escape.CursorUp(1) + Escape.ClearLine);
+            TerminalWriter.Write(Escape.CursorUp(1) + Escape.ClearLine);
         }
-    }
-
-    private static void Write(String Text) {
-        System.out.print(Text);
-        System.out.flush();
     }
 }

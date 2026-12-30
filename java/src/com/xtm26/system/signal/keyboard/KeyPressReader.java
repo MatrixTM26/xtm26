@@ -25,6 +25,30 @@ public final class KeyPressReader implements AutoCloseable {
 
     private enum Setting { SaveCommand, RawCommand, RestoreCommand, EscapeDelayMilliseconds, WindowsLibrary, ReadFunction, WindowsPrefixes, WindowsUp, WindowsDown, WindowsLeft, WindowsRight, WindowsHome, WindowsEnd, WindowsDelete, SequenceUp, SequenceDown, SequenceLeft, SequenceRight, SequenceHome, SequenceEnd, SequenceDelete, EnterCodes, BackspaceCodes, TabCodes, EscapeCodes, InterruptCodes }
 
+    private enum Navigation {
+        Up(Setting.SequenceUp, Setting.WindowsUp, Key.Up),
+        Down(Setting.SequenceDown, Setting.WindowsDown, Key.Down),
+        Left(Setting.SequenceLeft, Setting.WindowsLeft, Key.Left),
+        Right(Setting.SequenceRight, Setting.WindowsRight, Key.Right),
+        Home(Setting.SequenceHome, Setting.WindowsHome, Key.Home),
+        End(Setting.SequenceEnd, Setting.WindowsEnd, Key.End),
+        Delete(Setting.SequenceDelete, Setting.WindowsDelete, Key.Delete);
+
+        private final Setting Sequence;
+        private final Setting Scan;
+        private final Key Result;
+
+        Navigation(Setting Sequence, Setting Scan, Key Result) {
+            this.Sequence = Sequence;
+            this.Scan = Scan;
+            this.Result = Result;
+        }
+
+        private static Optional<Key> Find(Predicate<Navigation> Filter) {
+            return Arrays.stream(values()).filter(Filter).map(Item -> Item.Result).findFirst();
+        }
+    }
+
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Keyboard, Resource.KeyPressReader);
 
     private final InputStream Input;
@@ -127,7 +151,8 @@ public final class KeyPressReader implements AutoCloseable {
         while (Pending()) {
             var Letter = (char)Input.read();
             Sequence.append(Letter);
-            var Found = Match(Sequence.toString());
+            var Typed = Sequence.toString();
+            var Found = Navigation.Find(Item -> Settings.Items(Item.Sequence).contains(Typed));
             if (Found.isPresent()) {
                 return KeyPress.Of(Found.get());
             }
@@ -150,15 +175,11 @@ public final class KeyPressReader implements AutoCloseable {
         return Input.available() > 0;
     }
 
-    private Optional<Key> Match(String Sequence) {
-        return Map.of(Setting.SequenceUp, Key.Up, Setting.SequenceDown, Key.Down, Setting.SequenceLeft, Key.Left, Setting.SequenceRight, Key.Right, Setting.SequenceHome, Key.Home, Setting.SequenceEnd, Key.End, Setting.SequenceDelete, Key.Delete).entrySet().stream().filter(Entry -> Settings.Items(Entry.getKey()).contains(Sequence)).map(Map.Entry::getValue).findFirst();
-    }
-
     private KeyPress ReadWindows() {
         var Code = (int)(char)NativeFunction.Call(Native);
         if (Matches(Setting.WindowsPrefixes, Code)) {
             var Scan = (int)(char)NativeFunction.Call(Native);
-            return KeyPress.Of(Map.of(Setting.WindowsUp, Key.Up, Setting.WindowsDown, Key.Down, Setting.WindowsLeft, Key.Left, Setting.WindowsRight, Key.Right, Setting.WindowsHome, Key.Home, Setting.WindowsEnd, Key.End, Setting.WindowsDelete, Key.Delete).entrySet().stream().filter(Entry -> Matches(Entry.getKey(), Scan)).map(Map.Entry::getValue).findFirst().orElse(Key.Unknown));
+            return KeyPress.Of(Navigation.Find(Item -> Matches(Item.Scan, Scan)).orElse(Key.Unknown));
         }
         if (Matches(Setting.EscapeCodes, Code)) {
             return KeyPress.Of(Key.Escape);

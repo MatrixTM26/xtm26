@@ -21,15 +21,15 @@ public final class ConfigLoader {
         }
 
         public String Text(Enum<?> Key) {
-            return Find(Key).orElseThrow(() -> Invalid(Key, null));
+            return Find(Key).orElseThrow(() -> Invalid(KeyName.Of(Key), null));
         }
 
         public int Number(Enum<?> Key) {
-            try {
-                return Integer.decode(Text(Key).strip());
-            } catch (NumberFormatException Failure) {
-                throw Invalid(Key, Failure);
-            }
+            return Decode(Key, Text(Key));
+        }
+
+        public List<Integer> Numbers(Enum<?> Key) {
+            return Items(Key).stream().map(Item -> Decode(Key, Item)).toList();
         }
 
         public boolean Flag(Enum<?> Key) {
@@ -41,13 +41,19 @@ public final class ConfigLoader {
         }
 
         public <T extends Enum<T>> T Choice(Enum<?> Key, Class<T> Type) {
-            var Value = Text(Key).strip();
-            return Arrays.stream(Type.getEnumConstants()).filter(Item -> Item.name().equalsIgnoreCase(Value)).findFirst().orElseThrow(() -> Invalid(Key, null));
+            return KeyName.Match(Text(Key).strip(), Type).orElseThrow(() -> Invalid(KeyName.Of(Key), null));
         }
 
-        private ConfigException Invalid(Enum<?> Key, Throwable Cause) {
-            var Message = Location + Symbol.Space + Symbol.LeftSquareBracket + KeyName.Of(Key) + Symbol.RightSquareBracket;
-            return new ConfigException(Message, Cause);
+        public ConfigException Invalid(String Name, Throwable Cause) {
+            return new ConfigException(Location + Symbol.Colon + Symbol.Space + Name, Cause);
+        }
+
+        private int Decode(Enum<?> Key, String Value) {
+            try {
+                return Integer.decode(Value.strip());
+            } catch (NumberFormatException Failure) {
+                throw Invalid(KeyName.Of(Key), Failure);
+            }
         }
     }
 

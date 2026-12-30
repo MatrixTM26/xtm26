@@ -56,10 +56,11 @@ src/com/xtm26/
 ├── TestRun.java
 ├── stdio/
 │   ├── input/    ArgumentParser, TerminalPromptInput
-│   ├── output/   Logger, TerminalOutputBorder, TerminalColor, HelpPrinter
+│   ├── output/   Logger, TerminalOutputBorder, TerminalOutputTable, TerminalColor, HelpPrinter
+│   │   └── border/   BorderFrame, BorderStyle, BorderColor, BorderTitle, BorderSpacing, BorderCanvas
 │   └── config/   input/  output/
 ├── string/
-│   ├── character/  symbol/Symbol, escape/Escape, width/DisplayWidth
+│   ├── character/  symbol/Symbol, escape/Escape, width/DisplayWidth, width/TextAlign
 │   ├── naming/     KeyName
 │   └── config/
 └── system/
@@ -69,9 +70,18 @@ src/com/xtm26/
     ├── platform/   PlatformDetector
     ├── process/    ProcessRunner
     ├── signal/     SignalBinding, keyboard/, window/
-    ├── terminal/   ansi/AnsiSupport, window/WindowSizeDetector, window/Clear
+    ├── terminal/   TerminalWriter, ansi/, console/, window/
     └── config/
 ```
+
+| Komponen border | Tugas |
+|---|---|
+| `BorderFrame` | Gabungan semua opsi satu kotak |
+| `BorderStyle` | Jenis garis |
+| `BorderColor` | Warna garis, judul, caption, header dan isi |
+| `BorderTitle` | Teks dan posisi judul atau caption |
+| `BorderSpacing` | Margin (luar) dan padding (dalam) |
+| `BorderCanvas` | Penggambaran yang dipakai bersama oleh panel dan tabel |
 
 ## Dipakai di project lain
 
@@ -117,7 +127,9 @@ Beberapa module memanggil API native. Agar Java tidak menampilkan peringatan, ja
 | Class | Method utama |
 |---|---|
 | `Logger` | `Verbose` `Debug` `Info` `Warn` `Error` `Custom` `CustomDelay` `SetLevel` `SetFile` |
-| `TerminalOutputBorder` | `Print` `Render` `Table` `Frame.Default()` |
+| `TerminalOutputBorder` | `Print` `Render` |
+| `TerminalOutputTable` | `Print` `Render` `DefaultFrame` |
+| `BorderFrame` | `Default` `Titled` `Captioned` `Styled` `Colored` `Aligned` |
 | `TerminalPromptInput` | `Ask` `AskNumber` `AskSecret` `Confirm` `Select` |
 | `ArgumentParser` | `Parse` |
 | `HelpPrinter` | `Print` |
@@ -145,17 +157,39 @@ file-path=logs/app.log
 `config/terminal-output-frame.properties`
 
 ```properties
-style=double
-border-color=green
-expand=false
+style=plain
+line-color=green
+title-color=bold+yellow
+caption-color=gray
+header-color=bold
+content-color=#ff8800
+title-align=left
+content-align=left
+margin=1,2,1,2
+padding=0,1,0,1
 ```
 
-Nilai `style`: `rounded`, `square`, `heavy`, `double`, `ascii`.
+- `style`: `rounded`, `square`, `heavy`, `double`, `ascii` (sudut `+`), `plain` (hanya `-` dan `|`).
+- Warna: nama (`red`, `cyan`, `gray`, `bold`, `dim`, dan lainnya), `#rrggbb`, kode SGR (`38;5;208`), atau `default`. Gabungkan dengan `+`.
+- `margin` dan `padding`: empat angka dengan urutan atas, kanan, bawah, kiri. Margin vertikal dihitung per baris, horizontal per karakter.
+- `align`: `left`, `center`, `right`. Perataan isi tabel diatur `cell-align` di `config/terminal-output-table.properties`.
+- Lebar kotak mengikuti terminal dikurangi margin. `maximum-width` membatasi lebarnya (0 berarti tanpa batas).
+
+Warna dari kode Java:
+
+```java
+var Frame = BorderFrame.Default()
+        .Titled("Server")
+        .Colored(BorderColor.From(ConfigLoader.LoadLocal(Colors.ServerColors)));
+TerminalOutputBorder.Print("Ready", Frame);
+```
+
+`Colors.ServerColors` adalah enum milik Anda yang menunjuk ke `config/server-colors.properties` berisi `line-color`, `title-color`, `caption-color`, `header-color` dan `content-color`.
 
 ## Ukuran terminal
 
 `WindowSizeDetector` mencoba berurutan: API native (`ioctl` atau `kernel32`), perintah `stty size` atau `mode con`, variabel `COLUMNS`/`LINES`, lalu default 80x24.
 
-## Jika border tampil sebagai `+-|`
+## Jika border tampil sebagai `+-|` padahal tidak diminta
 
 Itu fallback ASCII karena encoding terminal tidak bisa menampilkan karakter garis. Di Linux atau Termux gunakan locale UTF-8 (`export LANG=C.UTF-8`). Di Windows jalankan `chcp 65001`.

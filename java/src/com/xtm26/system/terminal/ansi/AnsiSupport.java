@@ -5,6 +5,7 @@ import module java.base;
 import com.xtm26.system.foreign.NativeFunction;
 import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.platform.PlatformDetector;
+import com.xtm26.system.terminal.console.WindowsConsole;
 
 public final class AnsiSupport {
 
@@ -12,7 +13,7 @@ public final class AnsiSupport {
 
     private enum Resource { System, Config, Terminal, Ansi, AnsiSupport }
 
-    private enum Setting { ColorMode, NoColorVariable, TermVariable, DumbTerminal, WindowsVariables, WindowsLibrary, HandleFunction, GetModeFunction, SetModeFunction, OutputHandle, VirtualTerminalFlag }
+    private enum Setting { ColorMode, NoColorVariable, TermVariable, DumbTerminal, WindowsVariables, GetModeFunction, SetModeFunction, VirtualTerminalFlag }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Ansi, Resource.AnsiSupport);
 
@@ -52,21 +53,19 @@ public final class AnsiSupport {
     }
 
     private static boolean EnableVirtualTerminal() {
-        var Library = Settings.Text(Setting.WindowsLibrary);
-        var Handle = NativeFunction.Find(Library, Settings.Text(Setting.HandleFunction), FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
-        var Reader = NativeFunction.Find(Library, Settings.Text(Setting.GetModeFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-        var Writer = NativeFunction.Find(Library, Settings.Text(Setting.SetModeFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
-        if (Handle.isEmpty() || Reader.isEmpty() || Writer.isEmpty()) {
+        var Device = WindowsConsole.Output();
+        var Reader = WindowsConsole.Function(Settings.Text(Setting.GetModeFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        var Writer = WindowsConsole.Function(Settings.Text(Setting.SetModeFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+        if (Device.isEmpty() || Reader.isEmpty() || Writer.isEmpty()) {
             return false;
         }
         try (var Memory = Arena.ofConfined()) {
-            var Device = (MemorySegment)NativeFunction.Call(Handle.get(), Settings.Number(Setting.OutputHandle));
             var State = Memory.allocate(ValueLayout.JAVA_INT);
-            if ((int)NativeFunction.Call(Reader.get(), Device, State) == 0) {
+            if ((int)NativeFunction.Call(Reader.get(), Device.get(), State) == 0) {
                 return false;
             }
             var Flags = State.get(ValueLayout.JAVA_INT, 0) | Settings.Number(Setting.VirtualTerminalFlag);
-            return (int)NativeFunction.Call(Writer.get(), Device, Flags) != 0;
+            return (int)NativeFunction.Call(Writer.get(), Device.get(), Flags) != 0;
         }
     }
 }

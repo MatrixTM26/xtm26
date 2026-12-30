@@ -1,23 +1,43 @@
 package com.xtm26.stdio.output;
 
+import module java.base;
+
 import com.xtm26.string.character.escape.Escape;
+import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
-public final class TerminalColor {
-
-    public enum Color { Default, Black, Red, Green, Yellow, Blue, Magenta, Cyan, White, Gray, Bold, Dim }
+public record TerminalColor(String Code) {
 
     private enum Resource { Stdio, Config, Output, Terminal, TerminalColor }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Terminal, Resource.TerminalColor);
+    private enum Setting { CodePattern, HexPattern, TrueColorFormat }
 
-    private TerminalColor() {}
+    private static final ConfigLoader.Config Palette = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Terminal, Resource.TerminalColor);
 
-    public static String Paint(Color Choice, String Text) {
-        if (Choice == Color.Default || Text.isEmpty() || !AnsiSupport.IsEnabled()) {
+    public static TerminalColor Of(String Names) {
+        return new TerminalColor(Arrays.stream(Names.split(Pattern.quote(Symbol.Plus))).map(Name -> Resolve(Name.strip())).filter(Value -> !Value.isEmpty()).collect(Collectors.joining(Symbol.Semicolon)));
+    }
+
+    public String Paint(String Text) {
+        if (Code.isEmpty() || Text.isEmpty() || !AnsiSupport.IsEnabled()) {
             return Text;
         }
-        return Escape.Style(Settings.Text(Choice)) + Text + Escape.Reset;
+        return Escape.Style(Code) + Text + Escape.Reset;
+    }
+
+    private static String Resolve(String Name) {
+        if (Name.isEmpty() || Name.matches(Palette.Text(Setting.CodePattern))) {
+            return Name;
+        }
+        if (Name.matches(Palette.Text(Setting.HexPattern))) {
+            var Value = Integer.parseInt(Name.substring(1), 16);
+            return Palette.Text(Setting.TrueColorFormat).formatted(Value >> 16, (Value >> 8) & 0xFF, Value & 0xFF);
+        }
+        var Named = Palette.Values().getProperty(Name.toLowerCase(Locale.ROOT));
+        if (Named == null) {
+            throw Palette.Invalid(Name, null);
+        }
+        return Named.strip();
     }
 }

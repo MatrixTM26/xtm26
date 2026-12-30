@@ -5,6 +5,7 @@ import module java.base;
 import com.xtm26.string.character.escape.Escape;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.terminal.TerminalWriter;
 
 public final class Logger {
 
@@ -27,19 +28,11 @@ public final class Logger {
         Detailed = Detailed || Value == Level.Verbose;
     }
 
-    public static void SetVerbose(boolean Value) {
-        Detailed = Value;
-    }
-
     public static void SetFile(String Location) {
         Target = Location;
     }
 
-    public static void DisableFile() {
-        Target = Symbol.Empty;
-    }
-
-    public static boolean IsVisible(Level Value) {
+    private static boolean IsVisible(Level Value) {
         return Value == Level.Verbose ? Detailed : Value.compareTo(Minimum) >= 0;
     }
 
@@ -64,8 +57,7 @@ public final class Logger {
     }
 
     public static void Custom(String Text, Object... Arguments) {
-        System.out.print(Format(Text, Arguments));
-        System.out.flush();
+        TerminalWriter.Write(Format(Text, Arguments));
     }
 
     public static void CustomDelay(String Text, Duration Delay) {
@@ -83,25 +75,28 @@ public final class Logger {
         }
         var Text = Format(Message, Arguments);
         var Tag = Current.name().toUpperCase(Locale.ROOT);
-        var Time = Settings.Flag(Setting.ConsoleTime) ? Bracketed(Timestamp()) + Symbol.Space : Symbol.Empty;
-        var Bracket = Settings.Choice(Setting.ColorBracket, TerminalColor.Color.class);
+        var Time = Bracketed(Timestamp()) + Symbol.Space;
+        var Bracket = Color(Setting.ColorBracket);
 
-        IO.println(Time + TerminalColor.Paint(Bracket, Symbol.LeftSquareBracket) + TerminalColor.Paint(ColorOf(Current), Tag) + TerminalColor.Paint(Bracket, Symbol.RightSquareBracket) + Symbol.Space + Text);
+        IO.println((Settings.Flag(Setting.ConsoleTime) ? Time : Symbol.Empty) + Bracket.Paint(Symbol.LeftSquareBracket) + Color(ColorOf(Current)).Paint(Tag) + Bracket.Paint(Symbol.RightSquareBracket) + Symbol.Space + Text);
 
         if (!Target.isEmpty()) {
-            Store(Bracketed(Timestamp()) + Symbol.Space + Bracketed(Tag) + Symbol.Space + Escape.Strip(Text));
+            Store(Time + Bracketed(Tag) + Symbol.Space + Escape.Strip(Text));
         }
     }
 
-    private static TerminalColor.Color ColorOf(Level Current) {
-        var Name = switch (Current) {
+    private static Setting ColorOf(Level Current) {
+        return switch (Current) {
             case Verbose -> Setting.ColorVerbose;
             case Debug -> Setting.ColorDebug;
             case Info -> Setting.ColorInfo;
             case Warn -> Setting.ColorWarn;
             case Error -> Setting.ColorError;
         };
-        return Settings.Choice(Name, TerminalColor.Color.class);
+    }
+
+    private static TerminalColor Color(Setting Name) {
+        return TerminalColor.Of(Settings.Text(Name));
     }
 
     private static String Bracketed(String Text) {
@@ -129,7 +124,7 @@ public final class Logger {
             Files.createDirectories(Location.getParent());
             Files.writeString(Location, Line + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException | IllegalArgumentException | SecurityException Failure) {
-            IO.println(TerminalColor.Paint(ColorOf(Level.Error), Bracketed(Failure.getClass().getSimpleName())) + Symbol.Space + Failure.getMessage());
+            IO.println(Color(Setting.ColorError).Paint(Bracketed(Failure.getClass().getSimpleName())) + Symbol.Space + Failure.getMessage());
         }
     }
 }

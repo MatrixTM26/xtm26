@@ -13,10 +13,6 @@ public final class KeyboardInterruptSignal {
 
     public record Watcher(CountDownLatch Pressed, SignalBinding.Registration Binding) implements AutoCloseable {
 
-        public boolean IsPressed() {
-            return Pressed.getCount() == 0;
-        }
-
         public boolean Await(Duration Limit) {
             try {
                 return Pressed.await(Limit.toMillis(), TimeUnit.MILLISECONDS);

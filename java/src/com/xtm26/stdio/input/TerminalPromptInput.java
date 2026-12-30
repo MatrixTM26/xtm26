@@ -19,7 +19,7 @@ public final class TerminalPromptInput {
 
     private enum Resource { Stdio, Config, Input, TerminalPromptInput }
 
-    private enum Setting { PromptSuffix, PromptColor, DefaultFormat, YesWords, NoWords, YesHint, NoHint, MaximumAttempts, InvalidMessage, RangeMessage, SelectHint, SelectColor, NumberPrompt, CancelKeys }
+    private enum Setting { PromptSuffix, PromptColor, DefaultFormat, YesWords, NoWords, YesHint, NoHint, MaximumAttempts, InvalidMessage, RangeMessage, SelectHint, SelectColor, HintColor, NumberPrompt, CancelKeys }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.TerminalPromptInput);
 
@@ -39,44 +39,46 @@ public final class TerminalPromptInput {
     }
 
     public static OptionalInt AskNumber(String Prompt, int Minimum, int Maximum) {
-        for (var Attempt = 0; Attempt < Settings.Number(Setting.MaximumAttempts); Attempt++) {
-            var Answer = Ask(Prompt);
-            if (Answer.isEmpty()) {
-                return OptionalInt.empty();
-            }
-            try {
-                var Number = Integer.parseInt(Answer.get().strip());
-                if (Number >= Minimum && Number <= Maximum) {
-                    return OptionalInt.of(Number);
-                }
-                Logger.Warn(Settings.Text(Setting.RangeMessage), Minimum, Maximum);
-            } catch (NumberFormatException Failure) {
-                Logger.Warn(Settings.Text(Setting.InvalidMessage));
-                ExceptionHandler.Trace(Failure);
-            }
-        }
-        return OptionalInt.empty();
+        return AskUntil(Prompt, Answer -> Parse(Answer).filter(Number -> Number >= Minimum && Number <= Maximum), Settings.Text(Setting.RangeMessage), Minimum, Maximum).map(OptionalInt::of).orElseGet(OptionalInt::empty);
     }
 
     public static boolean Confirm(String Prompt, boolean Fallback) {
         var Hint = Settings.Text(Fallback ? Setting.YesHint : Setting.NoHint);
+        return AskUntil(Prompt + Symbol.Space + Hint, Answer -> Decide(Answer.toLowerCase(Locale.ROOT), Fallback), Settings.Text(Setting.InvalidMessage)).orElse(false);
+    }
+
+    private static <T> Optional<T> AskUntil(String Prompt, Function<String, Optional<T>> Reader, String Warning, Object... Arguments) {
         for (var Attempt = 0; Attempt < Settings.Number(Setting.MaximumAttempts); Attempt++) {
-            var Answer = Ask(Prompt + Symbol.Space + Hint).map(Text -> Text.strip().toLowerCase(Locale.ROOT));
+            var Answer = Ask(Prompt);
             if (Answer.isEmpty()) {
-                return false;
+                break;
             }
-            if (Answer.get().isEmpty()) {
-                return Fallback;
+            var Result = Reader.apply(Answer.get().strip());
+            if (Result.isPresent()) {
+                return Result;
             }
-            if (Settings.Items(Setting.YesWords).contains(Answer.get())) {
-                return true;
-            }
-            if (Settings.Items(Setting.NoWords).contains(Answer.get())) {
-                return false;
-            }
-            Logger.Warn(Settings.Text(Setting.InvalidMessage));
+            Logger.Warn(Warning, Arguments);
         }
-        return false;
+        return Optional.empty();
+    }
+
+    private static Optional<Integer> Parse(String Answer) {
+        try {
+            return Optional.of(Integer.parseInt(Answer));
+        } catch (NumberFormatException Failure) {
+            ExceptionHandler.Trace(Failure);
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<Boolean> Decide(String Answer, boolean Fallback) {
+        if (Answer.isEmpty()) {
+            return Optional.of(Fallback);
+        }
+        if (Settings.Items(Setting.YesWords).contains(Answer)) {
+            return Optional.of(true);
+        }
+        return Settings.Items(Setting.NoWords).contains(Answer) ? Optional.of(false) : Optional.empty();
     }
 
     public static Optional<char[]> AskSecret(String Prompt) {
@@ -109,7 +111,7 @@ public final class TerminalPromptInput {
 
     private static OptionalInt SelectByArrow(String Prompt, List<String> Options, KeyPressReader Keys) {
         var Window = WindowSizeDetector.Detect();
-        var Color = Settings.Choice(Setting.SelectColor, TerminalColor.Color.class);
+        var Selection = Color(Setting.SelectColor);
         var Marker = Marker();
         var Indent = Symbol.Space.repeat(DisplayWidth.Of(Marker));
         var Room = Math.max(Window.Columns() - DisplayWidth.Of(Marker) - 2, 1);
@@ -117,12 +119,12 @@ public final class TerminalPromptInput {
         var Selected = 0;
         var First = 0;
 
-        IO.println(Label(Prompt) + TerminalColor.Paint(TerminalColor.Color.Dim, Settings.Text(Setting.SelectHint)));
+        IO.println(Label(Prompt) + Color(Setting.HintColor).Paint(Settings.Text(Setting.SelectHint)));
         while (true) {
             First = Math.clamp(First, Math.max(Selected - Visible + 1, 0), Selected);
             for (var Index = First; Index < First + Visible; Index++) {
                 var Text = DisplayWidth.Truncate(Options.get(Index).replace(Escape.NewLine, Symbol.Space), Room);
-                IO.println(Index == Selected ? TerminalColor.Paint(Color, Marker + Symbol.Space + Text) : Indent + Symbol.Space + Text);
+                IO.println(Index == Selected ? Selection.Paint(Marker + Symbol.Space + Text) : Indent + Symbol.Space + Text);
             }
             var Press = Keys.Read();
             switch (Press.Type()) {
@@ -162,7 +164,10 @@ public final class TerminalPromptInput {
     }
 
     private static String Label(String Prompt) {
-        var Color = Settings.Choice(Setting.PromptColor, TerminalColor.Color.class);
-        return TerminalColor.Paint(Color, Prompt) + Settings.Text(Setting.PromptSuffix);
+        return Color(Setting.PromptColor).Paint(Prompt) + Settings.Text(Setting.PromptSuffix);
+    }
+
+    private static TerminalColor Color(Setting Name) {
+        return TerminalColor.Of(Settings.Text(Name));
     }
 }

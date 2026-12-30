@@ -6,8 +6,11 @@ import com.xtm26.stdio.input.ArgumentParser;
 import com.xtm26.stdio.input.TerminalPromptInput;
 import com.xtm26.stdio.output.HelpPrinter;
 import com.xtm26.stdio.output.Logger;
-import com.xtm26.stdio.output.TerminalColor;
 import com.xtm26.stdio.output.TerminalOutputBorder;
+import com.xtm26.stdio.output.TerminalOutputTable;
+import com.xtm26.stdio.output.border.BorderColor;
+import com.xtm26.stdio.output.border.BorderFrame;
+import com.xtm26.stdio.output.border.BorderStyle;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.exception.ExceptionHandler;
@@ -23,13 +26,13 @@ import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 final class TestRun {
 
-    private enum Resource { Config, TestRun, TestRunHelp, Missing }
+    private enum Resource { Config, TestRun, TestRunHelp, TestRunColors, Missing }
 
     private enum Option { Help, Level, Color, LogFile }
 
     private enum Demo { Help, Platform, Logger, Border, Table, Prompt, Keyboard, Signal, Clear, Failure }
 
-    private enum Message { Usage, HelpTitle, MenuTitle, ExitLabel, UnknownValue, PlatformTitle, PropertyHeader, ValueHeader, PlatformLabel, TerminalLabel, ColorLabel, CharsetLabel, ColumnsLabel, RowsLabel, SourceLabel, LogVerbose, LogDebug, LogInfo, LogWarn, LogError, LoadingText, LoadingMilliseconds, DemoHost, DemoPort, DemoPercent, BorderTitle, BorderCaption, LongText, ColoredTitle, ColoredText, FittedText, WideTitle, WideText, StyleText, TableTitle, ModuleHeader, PurposeHeader, TableRows, NamePrompt, NameDefault, NumberPrompt, NumberMinimum, NumberMaximum, SecretPrompt, ConfirmPrompt, ResultTitle, ResultFormat, KeyboardHint, KeyboardUnsupported, KeyFormat, QuitKey, SignalHint, SignalSeconds, SignalCaught, SignalTimeout, SignalUnsupported, ResizeFormat, Cleared, BrokenNumber }
+    private enum Message { Usage, HelpTitle, MenuTitle, ExitLabel, UnknownValue, PlatformTitle, PropertyHeader, ValueHeader, PlatformLabel, TerminalLabel, ColorLabel, CharsetLabel, ColumnsLabel, RowsLabel, SourceLabel, LogVerbose, LogDebug, LogInfo, LogWarn, LogError, LoadingText, LoadingMilliseconds, DemoHost, DemoPort, DemoPercent, BorderTitle, BorderCaption, LongText, ColoredTitle, ColoredText, WideTitle, WideText, StyleText, TableTitle, ModuleHeader, PurposeHeader, TableRows, NamePrompt, NameDefault, NumberPrompt, NumberMinimum, NumberMaximum, SecretPrompt, ConfirmPrompt, ResultTitle, ResultFormat, KeyboardHint, KeyboardUnsupported, KeyFormat, QuitKey, SignalHint, SignalSeconds, SignalCaught, SignalTimeout, SignalUnsupported, ResizeFormat, Cleared, BrokenNumber }
 
     private final ConfigLoader.Config Text = ConfigLoader.Load(Resource.Config, Resource.TestRun);
 
@@ -93,7 +96,7 @@ final class TestRun {
     private void ShowPlatform() {
         var Size = WindowSizeDetector.Detect();
         var Rows = List.of(Row(Message.PlatformLabel, PlatformDetector.Current()), Row(Message.TerminalLabel, PlatformDetector.IsTerminal()), Row(Message.ColorLabel, AnsiSupport.IsEnabled()), Row(Message.CharsetLabel, System.out.charset()), Row(Message.ColumnsLabel, Size.Columns()), Row(Message.RowsLabel, Size.Rows()), Row(Message.SourceLabel, Size.Origin()));
-        IO.println(TerminalOutputBorder.Table(List.of(Say(Message.PropertyHeader), Say(Message.ValueHeader)), Rows, TerminalOutputBorder.Frame.Default().Titled(Say(Message.PlatformTitle))));
+        TerminalOutputTable.Print(List.of(Say(Message.PropertyHeader), Say(Message.ValueHeader)), Rows, TerminalOutputTable.DefaultFrame().Titled(Say(Message.PlatformTitle)));
     }
 
     private void ShowLogger() {
@@ -109,19 +112,19 @@ final class TestRun {
     }
 
     private void ShowBorder() {
-        var Base = TerminalOutputBorder.Frame.Default();
+        var Base = BorderFrame.Default();
+        var Custom = BorderColor.From(ConfigLoader.Load(Resource.Config, Resource.TestRunColors));
         TerminalOutputBorder.Print(Say(Message.LongText), Base.Titled(Say(Message.BorderTitle)).Captioned(Say(Message.BorderCaption)));
-        TerminalOutputBorder.Print(TerminalColor.Paint(TerminalColor.Color.Red, Say(Message.ColoredText)), Base.Titled(Say(Message.ColoredTitle)).Aligned(TerminalOutputBorder.Align.Left));
-        TerminalOutputBorder.Print(Say(Message.FittedText), Base.Fitted().Colored(TerminalColor.Color.Green));
-        TerminalOutputBorder.Print(Say(Message.WideText), Base.Fitted().Titled(Say(Message.WideTitle)));
-        for (var Style : TerminalOutputBorder.Style.values()) {
-            TerminalOutputBorder.Print(Say(Message.StyleText, KeyName.Of(Style)), Base.Fitted().Styled(Style).Colored(TerminalColor.Color.Yellow));
+        TerminalOutputBorder.Print(Say(Message.ColoredText), Base.Titled(Say(Message.ColoredTitle)).Captioned(Say(Message.BorderCaption)).Colored(Custom));
+        TerminalOutputBorder.Print(Say(Message.WideTitle), Say(Message.WideText));
+        for (var Style : BorderStyle.values()) {
+            TerminalOutputBorder.Print(Say(Message.StyleText, KeyName.Of(Style)), Base.Styled(Style));
         }
     }
 
     private void ShowTable() {
         var Rows = Arrays.stream(Say(Message.TableRows).split(Symbol.Semicolon)).map(Line -> Arrays.asList(Line.split(Symbol.Colon, 2))).toList();
-        IO.println(TerminalOutputBorder.Table(List.of(Say(Message.ModuleHeader), Say(Message.PurposeHeader)), Rows, TerminalOutputBorder.Frame.Default().Titled(Say(Message.TableTitle))));
+        TerminalOutputTable.Print(List.of(Say(Message.ModuleHeader), Say(Message.PurposeHeader)), Rows, TerminalOutputTable.DefaultFrame().Titled(Say(Message.TableTitle)));
     }
 
     private void ShowPrompt() {
@@ -184,6 +187,6 @@ final class TestRun {
     }
 
     private <T extends Enum<T>> T Choose(String Value, Class<T> Type) {
-        return Arrays.stream(Type.getEnumConstants()).filter(Item -> KeyName.Of(Item).equalsIgnoreCase(Value)).findFirst().orElseThrow(() -> new InputException(Say(Message.UnknownValue, Value)));
+        return KeyName.Match(Value, Type).orElseThrow(() -> new InputException(Say(Message.UnknownValue, Value)));
     }
 }

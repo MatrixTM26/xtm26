@@ -24,7 +24,7 @@ public final class DisplayWidth {
         return Escape.Strip(Text).codePoints().map(DisplayWidth::OfCodePoint).sum();
     }
 
-    public static int OfCodePoint(int Code) {
+    private static int OfCodePoint(int Code) {
         var Type = Character.getType(Code);
         if (Type == Character.NON_SPACING_MARK || Type == Character.ENCLOSING_MARK || Type == Character.FORMAT || Type == Character.CONTROL) {
             return 0;
@@ -33,8 +33,10 @@ public final class DisplayWidth {
         return Wide ? 2 : 1;
     }
 
-    public static String Fill(String Text, int Width) {
-        return Text + Symbol.Space.repeat(Math.max(Width - Of(Text), 0));
+    public static String Fill(String Text, int Width, TextAlign Align) {
+        var Free = Math.max(Width - Of(Text), 0);
+        var Before = Align.Before(Free);
+        return Symbol.Space.repeat(Before) + Text + Symbol.Space.repeat(Free - Before);
     }
 
     public static String Truncate(String Text, int Width) {

@@ -4,7 +4,6 @@ import module java.base;
 
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.string.naming.KeyName;
-import com.xtm26.system.exception.InputException;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class ArgumentParser {
@@ -22,29 +21,18 @@ public final class ArgumentParser {
         public Optional<String> Find(Enum<?> Key) {
             return Optional.ofNullable(Options.get(KeyName.Of(Key)));
         }
-
-        public String Text(Enum<?> Key, String Fallback) {
-            return Find(Key).orElse(Fallback);
-        }
-
-        public int Number(Enum<?> Key, int Fallback) {
-            try {
-                return Find(Key).map(Integer::parseInt).orElse(Fallback);
-            } catch (NumberFormatException Failure) {
-                throw new InputException(KeyName.Of(Key), Failure);
-            }
-        }
-
-        public boolean Flag(Enum<?> Key) {
-            return Find(Key).map(Boolean::parseBoolean).orElse(false);
-        }
     }
+
+    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.ArgumentParser);
 
     private ArgumentParser() {}
 
+    public static String Prefix() {
+        return Settings.Text(Setting.OptionPrefix);
+    }
+
     public static Parsed Parse(String[] Tokens, Enum<?>... Flags) {
-        var Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.ArgumentParser);
-        var Prefix = Settings.Text(Setting.OptionPrefix);
+        var Prefix = Prefix();
         var Separator = Pattern.quote(Settings.Text(Setting.ValueSeparator));
         var Switches = Arrays.stream(Flags).map(KeyName::Of).collect(Collectors.toSet());
         var Aliases = Settings.Items(Setting.Aliases).stream().map(Pair -> Pair.split(Symbol.Colon, 2)).collect(Collectors.toMap(Pair -> Pair[0], Pair -> Pair[1]));

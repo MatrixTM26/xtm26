@@ -8,6 +8,7 @@ import com.xtm26.system.foreign.NativeFunction;
 import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.process.ProcessRunner;
+import com.xtm26.system.terminal.console.WindowsConsole;
 
 public final class WindowSizeDetector {
 
@@ -22,7 +23,7 @@ public final class WindowSizeDetector {
 
     private enum Resource { System, Config, Terminal, Window, WindowSizeDetector }
 
-    private enum Setting { NativeEnable, DefaultColumns, DefaultRows, ColumnsVariable, RowsVariable, UnixCommand, WindowsCommand, NumberPattern, LinuxRequest, MacRequest, IoctlFunction, WindowsLibrary, HandleFunction, BufferInfoFunction, OutputHandle }
+    private enum Setting { NativeEnable, DefaultColumns, DefaultRows, ColumnsVariable, RowsVariable, UnixCommand, WindowsCommand, NumberPattern, LinuxRequest, MacRequest, IoctlFunction, BufferInfoFunction }
 
     private enum Descriptor { Input, Output, Error }
 
@@ -73,16 +74,14 @@ public final class WindowSizeDetector {
     }
 
     private static Optional<WindowSize> DetectWindows() {
-        var Library = Settings.Text(Setting.WindowsLibrary);
-        var Handle = NativeFunction.Find(Library, Settings.Text(Setting.HandleFunction), FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
-        var Reader = NativeFunction.Find(Library, Settings.Text(Setting.BufferInfoFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-        if (Handle.isEmpty() || Reader.isEmpty()) {
+        var Device = WindowsConsole.Output();
+        var Reader = WindowsConsole.Function(Settings.Text(Setting.BufferInfoFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+        if (Device.isEmpty() || Reader.isEmpty()) {
             return Optional.empty();
         }
         try (var Memory = Arena.ofConfined()) {
-            var Device = (MemorySegment)NativeFunction.Call(Handle.get(), Settings.Number(Setting.OutputHandle));
             var Structure = Memory.allocate(MemoryLayout.sequenceLayout(WindowsField.values().length, ValueLayout.JAVA_SHORT));
-            if ((int)NativeFunction.Call(Reader.get(), Device, Structure) == 0) {
+            if ((int)NativeFunction.Call(Reader.get(), Device.get(), Structure) == 0) {
                 return Optional.empty();
             }
             var Columns = Field(Structure, WindowsField.Right) - Field(Structure, WindowsField.Left) + 1;
