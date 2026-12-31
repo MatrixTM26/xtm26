@@ -6,7 +6,6 @@ import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.loader.ConfigLoader;
 
 public record BorderSpacing(int Top, int Right, int Bottom, int Left) {
-
     public BorderSpacing {
         Top = Math.max(Top, 0);
         Right = Math.max(Right, 0);

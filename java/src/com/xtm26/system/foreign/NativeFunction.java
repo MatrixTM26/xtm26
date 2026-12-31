@@ -6,7 +6,6 @@ import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.exception.TerminalException;
 
 public final class NativeFunction {
-
     private NativeFunction() {}
 
     public static Optional<MethodHandle> Find(String Library, String Name, FunctionDescriptor Descriptor, Linker.Option... Options) {

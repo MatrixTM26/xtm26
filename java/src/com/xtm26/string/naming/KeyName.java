@@ -5,7 +5,6 @@ import module java.base;
 import com.xtm26.string.character.symbol.Symbol;
 
 public final class KeyName {
-
     private KeyName() {}
 
     public static String Of(Enum<?> Item) {

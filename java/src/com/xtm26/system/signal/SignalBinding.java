@@ -4,9 +4,7 @@ import com.xtm26.system.exception.ExceptionHandler;
 import sun.misc.Signal;
 
 public final class SignalBinding {
-
     public record Registration(boolean IsActive, Runnable Restore) implements AutoCloseable {
-
         @Override
         public void close() {
             Restore.run();

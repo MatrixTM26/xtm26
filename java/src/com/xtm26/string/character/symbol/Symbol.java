@@ -1,7 +1,6 @@
 package com.xtm26.string.character.symbol;
 
 public final class Symbol {
-
     public static final String LeftSquareBracket = "[";
     public static final String RightSquareBracket = "]";
     public static final String LeftCurlyBrace = "{";

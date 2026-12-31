@@ -9,7 +9,6 @@ import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 public final class BorderCanvas {
-
     private enum Resource { Stdio, Config, Output, Terminal, TerminalOutputFrame }
 
     private enum Setting { MaximumWidth, MinimumWidth }

@@ -6,13 +6,11 @@ import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.signal.SignalBinding;
 
 public final class KeyboardInterruptSignal {
-
     private enum Resource { System, Config, Signal, Keyboard, KeyboardInterruptSignal }
 
     private enum Setting { SignalName }
 
     public record Watcher(CountDownLatch Pressed, SignalBinding.Registration Binding) implements AutoCloseable {
-
         public boolean Await(Duration Limit) {
             try {
                 return Pressed.await(Limit.toMillis(), TimeUnit.MILLISECONDS);

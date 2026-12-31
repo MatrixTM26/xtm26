@@ -8,7 +8,6 @@ import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class HelpPrinter {
-
     private enum Resource { Stdio, Config, Output, Help, HelpPrinter }
 
     private enum Setting { OptionHeader, DescriptionHeader }

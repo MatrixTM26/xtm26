@@ -3,7 +3,6 @@ package com.xtm26.string.character.escape;
 import module java.base;
 
 public final class Escape {
-
     public static final String NewLine = "\n";
     public static final String CarriageReturn = "\r";
     public static final String Tab = "\t";

@@ -11,11 +11,9 @@ import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.process.ProcessRunner;
 
 public final class KeyPressReader implements AutoCloseable {
-
     public enum Key { Text, Enter, Escape, Backspace, Tab, Delete, Up, Down, Left, Right, Home, End, Interrupt, Unknown }
 
     public record KeyPress(Key Type, String Value) {
-
         static KeyPress Of(Key Type) {
             return new KeyPress(Type, Symbol.Empty);
         }

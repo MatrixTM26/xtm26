@@ -9,7 +9,6 @@ import com.xtm26.system.process.ProcessRunner;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
 public final class Clear {
-
     private enum Resource { System, Config, Terminal, Window, Clear }
 
     private enum Setting { UnixCommand, WindowsCommand }

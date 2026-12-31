@@ -6,7 +6,6 @@ import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class PlatformDetector {
-
     public enum Platform { Linux, Termux, Windows, Mac, Other }
 
     private enum Resource { System, Config, Platform, PlatformDetector }

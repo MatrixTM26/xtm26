@@ -7,7 +7,6 @@ import com.xtm26.system.signal.SignalBinding;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 public final class WindowResizeSignal {
-
     private enum Resource { System, Config, Signal, Window, WindowResizeSignal }
 
     private enum Setting { SignalName }

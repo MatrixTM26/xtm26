@@ -6,13 +6,11 @@ import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class ProcessRunner {
-
     private enum Resource { System, Config, Process, ProcessRunner }
 
     private enum Setting { TimeoutMilliseconds }
 
     public record Outcome(int ExitCode, String Output) {
-
         public boolean IsSuccess() {
             return ExitCode == 0;
         }

@@ -8,7 +8,6 @@ import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.terminal.TerminalWriter;
 
 public final class Logger {
-
     public enum Level { Verbose, Debug, Info, Warn, Error }
 
     private enum Resource { Stdio, Config, Output, Logger }

@@ -8,7 +8,6 @@ import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.terminal.console.WindowsConsole;
 
 public final class AnsiSupport {
-
     public enum Mode { Auto, Always, Never }
 
     private enum Resource { System, Config, Terminal, Ansi, AnsiSupport }

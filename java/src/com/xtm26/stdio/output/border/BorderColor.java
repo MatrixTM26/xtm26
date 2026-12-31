@@ -6,7 +6,6 @@ import com.xtm26.stdio.output.TerminalColor;
 import com.xtm26.system.loader.ConfigLoader;
 
 public record BorderColor(TerminalColor Line, TerminalColor Title, TerminalColor Caption, TerminalColor Header, TerminalColor Content) {
-
     private enum Setting { LineColor, TitleColor, CaptionColor, HeaderColor, ContentColor }
 
     public static BorderColor From(ConfigLoader.Config Settings) {

@@ -6,7 +6,6 @@ import com.xtm26.system.foreign.NativeFunction;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class WindowsConsole {
-
     private enum Resource { System, Config, Terminal, Console, WindowsConsole }
 
     private enum Setting { Library, HandleFunction, OutputHandle }

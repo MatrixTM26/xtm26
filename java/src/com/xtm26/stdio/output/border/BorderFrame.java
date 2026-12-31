@@ -5,7 +5,6 @@ import com.xtm26.string.character.width.TextAlign;
 import com.xtm26.system.loader.ConfigLoader;
 
 public record BorderFrame(BorderStyle Style, BorderColor Colors, BorderTitle Title, BorderTitle Caption, BorderSpacing Margin, BorderSpacing Padding, TextAlign ContentAlign) {
-
     private enum Resource { Stdio, Config, Output, Terminal, TerminalOutputFrame }
 
     private enum Setting { Style, TitleAlign, CaptionAlign, ContentAlign, Margin, Padding }

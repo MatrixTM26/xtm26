@@ -16,7 +16,6 @@ import com.xtm26.system.terminal.window.Clear;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 public final class TerminalPromptInput {
-
     private enum Resource { Stdio, Config, Input, TerminalPromptInput }
 
     private enum Setting { PromptSuffix, PromptColor, DefaultFormat, YesWords, NoWords, YesHint, NoHint, MaximumAttempts, InvalidMessage, RangeMessage, SelectHint, SelectColor, HintColor, NumberPrompt, CancelKeys }
@@ -143,8 +142,8 @@ public final class TerminalPromptInput {
                         return OptionalInt.empty();
                     }
                 }
-                default -> {
-                }
+                    default -> {
+                    }
             }
             Clear.Above(Visible);
         }

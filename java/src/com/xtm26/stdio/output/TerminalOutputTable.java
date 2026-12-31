@@ -11,7 +11,6 @@ import com.xtm26.string.character.width.TextAlign;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class TerminalOutputTable {
-
     private enum Resource { Stdio, Config, Output, Terminal, TerminalOutputTable }
 
     private enum Setting { CellAlign }

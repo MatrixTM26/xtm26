@@ -7,7 +7,6 @@ import com.xtm26.stdio.output.border.BorderFrame;
 import com.xtm26.stdio.output.border.BorderStyle;
 
 public final class TerminalOutputBorder {
-
     private TerminalOutputBorder() {}
 
     public static void Print(String Title, String Content) {

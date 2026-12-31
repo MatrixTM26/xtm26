@@ -7,13 +7,11 @@ import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class ArgumentParser {
-
     private enum Resource { Stdio, Config, Input, ArgumentParser }
 
     private enum Setting { OptionPrefix, ValueSeparator, Terminator, FlagValue, Aliases }
 
     public record Parsed(Map<String, String> Options, List<String> Values) {
-
         public boolean Has(Enum<?> Key) {
             return Options.containsKey(KeyName.Of(Key));
         }

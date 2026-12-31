@@ -5,11 +5,17 @@ const list = (text) => text.split(";").map((entry) => entry.split(":"));
 const language = (id, name, icon, tone, groups = []) => ({ id, name, icon, tone, groups });
 
 export const languages = [
-    language("java", "Java", "fa-brands fa-java", "#e76f51", [
-        ["stdio", "fa-solid fa-terminal", list("ArgumentParser:Parses command-line arguments;TerminalPromptInput:Asks for text, numbers, secrets and choices;Logger:Writes leveled logs to terminal and file;TerminalColor:Colors terminal text;TerminalOutputBorder:Draws framed panels;TerminalOutputTable:Draws tables;HelpPrinter:Prints help screens;Border toolkit:Frame, style, color, title and spacing options")],
-        ["string", "fa-solid fa-font", list("DisplayWidth:Measures and fits text width;TextAlign:Aligns text inside free space;Escape:Builds and strips ANSI sequences;Symbol:Shared character constants;KeyName:Maps enum names to keys")],
-        ["system", "fa-solid fa-microchip", list("ExceptionHandler:Handles errors in one place;ConfigLoader:Loads properties files;PlatformDetector:Identifies the running platform;ProcessRunner:Runs external processes;NativeFunction:Calls native libraries;KeyPressReader:Reads single key presses;KeyboardInterruptSignal:Catches interrupts;WindowResizeSignal:Reacts to window resizing;SignalBinding:Binds and restores signals;TerminalWriter:Writes to the terminal;AnsiSupport:Decides when to use ANSI colors;WindowsConsole:Accesses the Windows console;WindowSizeDetector:Detects terminal size;Clear:Clears the screen or lines")]
-    ]),
+    language(
+        "java",
+        "Java",
+        "fa-brands fa-java",
+        "#e76f51",
+        [
+            ["stdio", "fa-solid fa-terminal", list("ArgumentParser:Parses command-line arguments;TerminalPromptInput:Asks for text, numbers, secrets and choices;Logger:Writes leveled logs to terminal and file;TerminalColor:Colors terminal text;TerminalOutputBorder:Draws framed panels;TerminalOutputTable:Draws tables;HelpPrinter:Prints help screens;Border toolkit:Frame, style, color, title and spacing options")],
+            ["string", "fa-solid fa-font", list("DisplayWidth:Measures and fits text width;TextAlign:Aligns text inside free space;Escape:Builds and strips ANSI sequences;Symbol:Shared character constants;KeyName:Maps enum names to keys")],
+            ["system", "fa-solid fa-microchip", list("ExceptionHandler:Handles errors in one place;ConfigLoader:Loads properties files;PlatformDetector:Identifies the running platform;ProcessRunner:Runs external processes;NativeFunction:Calls native libraries;KeyPressReader:Reads single key presses;KeyboardInterruptSignal:Catches interrupts;WindowResizeSignal:Reacts to window resizing;SignalBinding:Binds and restores signals;TerminalWriter:Writes to the terminal;AnsiSupport:Decides when to use ANSI colors;WindowsConsole:Accesses the Windows console;WindowSizeDetector:Detects terminal size;Clear:Clears the screen or lines")]
+        ]
+    ),
     language("c", "C", "fa-solid fa-c", "#6c8ebf"),
     language("cpp", "C++", "fa-solid fa-plus", "#3a7bd5"),
     language("c-sharp", "C#", "fa-solid fa-hashtag", "#8e6cc0"),

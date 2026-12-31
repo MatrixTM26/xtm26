@@ -8,7 +8,6 @@ import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
 public record TerminalColor(String Code) {
-
     private enum Resource { Stdio, Config, Output, Terminal, TerminalColor }
 
     private enum Setting { CodePattern, HexPattern, TrueColorFormat }

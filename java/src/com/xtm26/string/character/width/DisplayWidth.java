@@ -7,7 +7,6 @@ import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class DisplayWidth {
-
     private enum Resource { String, Config, Character, Width, DisplayWidth }
 
     private enum Setting { WideRanges, TabWidth }

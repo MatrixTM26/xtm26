@@ -25,7 +25,6 @@ import com.xtm26.system.terminal.window.Clear;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 final class TestRun {
-
     private enum Resource { Config, TestRun, TestRunHelp, TestRunColors, Missing }
 
     private enum Option { Help, Level, Color, LogFile }

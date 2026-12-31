@@ -11,11 +11,9 @@ import com.xtm26.system.process.ProcessRunner;
 import com.xtm26.system.terminal.console.WindowsConsole;
 
 public final class WindowSizeDetector {
-
     public enum Source { Native, Command, Environment, Default }
 
     public record WindowSize(int Columns, int Rows, Source Origin) {
-
         public boolean IsValid() {
             return Columns > 0 && Rows > 0;
         }

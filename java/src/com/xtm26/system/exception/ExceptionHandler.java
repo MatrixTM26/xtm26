@@ -7,7 +7,6 @@ import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class ExceptionHandler {
-
     private enum Resource { System, Config, Exception, ExceptionHandler }
 
     private enum Setting { InternalPackages, ReportFormat, CauseFormat }

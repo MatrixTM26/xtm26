@@ -7,7 +7,6 @@ import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.exception.ConfigException;
 
 public final class ConfigLoader {
-
     private enum Root { Com, Xtm26 }
 
     private enum Local { Config }
@@ -15,7 +14,6 @@ public final class ConfigLoader {
     private enum Extension { Properties }
 
     public record Config(String Location, Properties Values) {
-
         public Optional<String> Find(Enum<?> Key) {
             return Optional.ofNullable(Values.getProperty(KeyName.Of(Key)));
         }
