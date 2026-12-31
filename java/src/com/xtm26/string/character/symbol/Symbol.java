@@ -1,28 +1,51 @@
 package com.xtm26.string.character.symbol;
 
-public final class Symbol {
-    public static final String LeftSquareBracket = "[";
-    public static final String RightSquareBracket = "]";
-    public static final String LeftCurlyBrace = "{";
-    public static final String RightCurlyBrace = "}";
-    public static final String VerticalLine = "|";
-    public static final String HorizontalLine = "—";
-    public static final String CircleDot = "•";
-    public static final String SquareDot = "▪︎";
-    public static final String Tilde = "~";
-    public static final String Space = " ";
-    public static final String Slash = "/";
-    public static final String Dot = ".";
-    public static final String Comma = ",";
-    public static final String Colon = ":";
-    public static final String Semicolon = ";";
-    public static final String Dash = "-";
-    public static final String Pointer = "❯";
-    public static final String Ellipsis = "...";
-    public static final String TextToken = "%s";
-    public static final String LineToken = "%n";
-    public static final String Plus = "+";
-    public static final String Empty = "";
+import com.xtm26.system.loader.ConfigLoader;
 
-    private Symbol() {}
+public final class Symbol {
+    private enum Resource {
+        String,
+        Config,
+        Character,
+        Symbol
+    }
+
+    private enum Name {
+        LeftSquareBracket,
+        RightSquareBracket,
+        LeftCurlyBrace,
+        RightCurlyBrace,
+        VerticalLine,
+        HorizontalLine,
+        CircleDot,
+        SquareDot,
+        Tilde,
+        Space,
+        Dot,
+        Dash,
+        Pointer,
+        Ellipsis,
+        Empty
+    }
+
+    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.String, Resource.Config, Resource.Character, Resource.Symbol, Resource.Symbol);
+
+    public static final String LeftSquareBracket = Settings.Text(Name.LeftSquareBracket);
+    public static final String RightSquareBracket = Settings.Text(Name.RightSquareBracket);
+    public static final String LeftCurlyBrace = Settings.Text(Name.LeftCurlyBrace);
+    public static final String RightCurlyBrace = Settings.Text(Name.RightCurlyBrace);
+    public static final String VerticalLine = Settings.Text(Name.VerticalLine);
+    public static final String HorizontalLine = Settings.Text(Name.HorizontalLine);
+    public static final String CircleDot = Settings.Text(Name.CircleDot);
+    public static final String SquareDot = Settings.Text(Name.SquareDot);
+    public static final String Tilde = Settings.Text(Name.Tilde);
+    public static final String Space = Settings.Text(Name.Space);
+    public static final String Dot = Settings.Text(Name.Dot);
+    public static final String Dash = Settings.Text(Name.Dash);
+    public static final String Pointer = Settings.Text(Name.Pointer);
+    public static final String Ellipsis = Settings.Text(Name.Ellipsis);
+    public static final String Empty = Settings.Text(Name.Empty);
+
+    private Symbol() {
+    }
 }

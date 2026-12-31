@@ -28,11 +28,12 @@ Tanpa argumen, di terminal akan muncul menu (panah, Enter, q). Demo juga bisa di
 
 ```sh
 java -jar target/tool.jar border table
+java -jar target/tool.jar shell
 java -jar target/tool.jar logger --level=verbose --log-file=logs/app.log
 java -jar target/tool.jar -h
 ```
 
-Demo: `help` `platform` `logger` `border` `table` `prompt` `keyboard` `signal` `clear` `failure`
+Demo: `help` `platform` `logger` `border` `table` `prompt` `shell` `keyboard` `signal` `clear` `failure`
 
 ### `UnsupportedClassVersionError` saat dijalankan
 
@@ -55,8 +56,9 @@ Saat compile akan muncul peringatan `sun.misc.Signal is internal proprietary API
 src/com/xtm26/
 ├── TestRun.java
 ├── stdio/
-│   ├── input/    ArgumentParser, TerminalPromptInput
-│   ├── output/   Logger, TerminalOutputBorder, TerminalOutputTable, TerminalColor, HelpPrinter
+│   ├── input/    ArgumentParser, TerminalPromptInput, TerminalShellPrompt, LineEditor
+│   │   └── shell/    PromptFrame, PromptSymbol, PromptColor
+│   ├── output/   Logger, TerminalOutputBorder, TerminalOutputTable, TerminalColor, ColorScheme, HelpPrinter
 │   │   └── border/   BorderFrame, BorderStyle, BorderColor, BorderTitle, BorderSpacing, BorderCanvas
 │   └── config/   input/  output/
 ├── string/
@@ -74,14 +76,16 @@ src/com/xtm26/
     └── config/
 ```
 
-| Komponen border | Tugas |
+| Komponen | Tugas |
 |---|---|
 | `BorderFrame` | Gabungan semua opsi satu kotak |
 | `BorderStyle` | Jenis garis |
-| `BorderColor` | Warna garis, judul, caption, header dan isi |
+| `BorderColor` | Bagian yang bisa diwarnai: garis, judul, caption, header, isi |
 | `BorderTitle` | Teks dan posisi judul atau caption |
-| `BorderSpacing` | Margin (luar) dan padding (dalam) |
+| `BorderSpacing` | Margin (jarak luar garis) dan padding (jarak dalam) |
 | `BorderCanvas` | Penggambaran yang dipakai bersama oleh panel dan tabel |
+| `PromptFrame` | Judul, catatan, simbol dan warna prompt terminal |
+| `ColorScheme` | Peta warna per bagian, dipakai border dan prompt |
 
 ## Dipakai di project lain
 
@@ -129,8 +133,11 @@ Beberapa module memanggil API native. Agar Java tidak menampilkan peringatan, ja
 | `Logger` | `Verbose` `Debug` `Info` `Warn` `Error` `Custom` `CustomDelay` `SetLevel` `SetFile` |
 | `TerminalOutputBorder` | `Print` `Render` |
 | `TerminalOutputTable` | `Print` `Render` `DefaultFrame` |
-| `BorderFrame` | `Default` `Titled` `Captioned` `Styled` `Colored` `Aligned` |
+| `BorderFrame` | `Default` `From` `Titled` `Captioned` `Styled` `Colored` `Aligned` `Margined` `Padded` `Limited` |
+| `TerminalColor` | `Of` `From` `Paint` |
 | `TerminalPromptInput` | `Ask` `AskNumber` `AskSecret` `Confirm` `Select` |
+| `TerminalShellPrompt` | `Read` `Run` |
+| `PromptFrame` | `Default` `From` `Titled` `Noted` `Colored` `Shaped` |
 | `ArgumentParser` | `Parse` |
 | `HelpPrinter` | `Print` |
 | `ConfigLoader` | `Load` `LoadLocal` |
@@ -141,6 +148,120 @@ Beberapa module memanggil API native. Agar Java tidak menampilkan peringatan, ja
 | `KeyboardInterruptSignal` | `Register` `Watch` |
 | `WindowResizeSignal` | `Register` |
 | `PlatformDetector` | `Current` `IsWindows` `IsTerminal` |
+
+## Kustomisasi border
+
+Ada tiga tingkat. Semuanya bisa dipakai bersamaan.
+
+**1. Default untuk seluruh project**: `config/terminal-output-frame.properties`
+
+```properties
+style=plain
+line-color=green
+title-color=bold+yellow
+caption-color=gray
+header-color=bold
+content-color=#ff8800
+title=
+caption=
+title-align=left
+caption-align=right
+content-align=left
+margin=1,2,1,2
+padding=0,1,0,1
+maximum-width=0
+```
+
+**2. Tema per kotak dari file**: buat `config/alert.properties`, cukup isi yang berbeda dari default.
+
+```properties
+style=double
+title=ALERT
+line-color=red
+margin=0,4,0,4
+```
+
+```java
+enum Theme { Alert }
+
+var Alert = BorderFrame.From(ConfigLoader.LoadLocal(Theme.Alert));
+TerminalOutputBorder.Print("Disk penuh", Alert);
+```
+
+**3. Langsung dari kode** (nilai dinamis):
+
+```java
+var Frame = BorderFrame.Default()
+        .Titled("Server", TextAlign.Left)
+        .Captioned("port 8080")
+        .Styled(BorderStyle.Heavy)
+        .Colored(BorderColor.LineColor, "#ff8800")
+        .Colored(BorderColor.TitleColor, "bold+green")
+        .Margined(new BorderSpacing(1, 6, 1, 6))
+        .Padded(new BorderSpacing(0, 2, 0, 2))
+        .Limited(60);
+TerminalOutputBorder.Print("Status: " + TerminalColor.Of("green").Paint("OK"), Frame);
+```
+
+- `style`: `rounded`, `square`, `heavy`, `double`, `ascii` (sudut `+`), `plain` (hanya `-` dan `|`).
+- Warna: nama (`red`, `cyan`, `gray`, `bold`, `dim`, dan lainnya), `#rrggbb`, kode SGR (`38;5;208`), atau `default`. Gabungkan dengan `+`.
+- `margin` (jarak luar garis) dan `padding` (jarak dalam): empat angka dengan urutan atas, kanan, bawah, kiri. Vertikal dihitung per baris, horizontal per karakter.
+- `align`: `left`, `center`, `right`. Perataan isi tabel diatur `content-align` di `config/terminal-output-table.properties`.
+- Lebar kotak mengikuti terminal dikurangi margin. `maximum-width` atau `Limited` membatasi lebarnya (0 berarti tanpa batas).
+- Sebagian teks bisa diwarnai sendiri dengan `TerminalColor.Of(...).Paint(...)`, baik di isi maupun judul.
+
+## Mode prompt terminal
+
+```
+--(xtm26) ~ (~/work)
+|
+--> input
+```
+
+```java
+var Frame = PromptFrame.Default().Titled("xtm26").Noted("~/work");
+new TerminalShellPrompt().Run(() -> Frame, Command -> {
+    IO.println(Command);
+    return true;
+});
+```
+
+- `Run` memanggil handler untuk tiap baris. Kembalikan `false` untuk berhenti. Kata di `exit-words` dan Ctrl+D pada baris kosong juga keluar.
+- `Read(Frame)` membaca satu baris saja. Hasilnya kosong (`Optional.empty`) jika input ditutup.
+- Kunci: panah kiri/kanan, Home, End, Backspace, Delete, panah atas/bawah (riwayat), Ctrl+C (batalkan baris).
+- Pada `Run`, `Frame` diminta ulang tiap baris, jadi judul dan catatan bisa berubah (jam, folder, user).
+
+`config/terminal-shell-prompt.properties`
+
+```properties
+title=kali
+note=
+top=┌──
+title-open=(
+title-close=)
+separator=-
+note-open=[
+note-close=]
+middle=│
+input=└─▶\u0020
+symbol-color=blue
+title-color=bold+red
+note-color=yellow
+input-color=default
+history-size=100
+exit-words=exit,quit
+```
+
+Beberapa shell dengan pengaturan berbeda: satu file `config/admin.properties` bisa berisi tampilan sekaligus `history-size` dan `exit-words`.
+
+```java
+enum Shell { Admin }
+
+var Custom = ConfigLoader.LoadLocal(Shell.Admin);
+new TerminalShellPrompt(Custom).Run(() -> PromptFrame.From(Custom), Command -> true);
+```
+
+Kosongkan `middle=` untuk menghilangkan baris tengah. Dari kode: `Shaped(PromptSymbol.Input, "$ ")` dan `Colored(PromptColor.TitleColor, "magenta")`.
 
 ## Mengubah konfigurasi
 
@@ -154,37 +275,16 @@ file-enable=true
 file-path=logs/app.log
 ```
 
-`config/terminal-output-frame.properties`
+`config/symbol.properties`
 
 ```properties
-style=plain
-line-color=green
-title-color=bold+yellow
-caption-color=gray
-header-color=bold
-content-color=#ff8800
-title-align=left
-content-align=left
-margin=1,2,1,2
-padding=0,1,0,1
+left-square-bracket=<
+right-square-bracket=>
 ```
 
-- `style`: `rounded`, `square`, `heavy`, `double`, `ascii` (sudut `+`), `plain` (hanya `-` dan `|`).
-- Warna: nama (`red`, `cyan`, `gray`, `bold`, `dim`, dan lainnya), `#rrggbb`, kode SGR (`38;5;208`), atau `default`. Gabungkan dengan `+`.
-- `margin` dan `padding`: empat angka dengan urutan atas, kanan, bawah, kiri. Margin vertikal dihitung per baris, horizontal per karakter.
-- `align`: `left`, `center`, `right`. Perataan isi tabel diatur `cell-align` di `config/terminal-output-table.properties`.
-- Lebar kotak mengikuti terminal dikurangi margin. `maximum-width` membatasi lebarnya (0 berarti tanpa batas).
+Nama file sama dengan nama file bawaan di folder `config/` library: `symbol`, `escape`, `logger`, `terminal-output-frame`, `terminal-output-table`, `terminal-prompt-input`, `terminal-shell-prompt`, `terminal-color`, `border-style`, dan lainnya.
 
-Warna dari kode Java:
-
-```java
-var Frame = BorderFrame.Default()
-        .Titled("Server")
-        .Colored(BorderColor.From(ConfigLoader.LoadLocal(Colors.ServerColors)));
-TerminalOutputBorder.Print("Ready", Frame);
-```
-
-`Colors.ServerColors` adalah enum milik Anda yang menunjuk ke `config/server-colors.properties` berisi `line-color`, `title-color`, `caption-color`, `header-color` dan `content-color`.
+Simbol, kode escape, teks menu dan pesan berasal dari file properties. Satu-satunya literal karakter di Java adalah `-`, `/` dan `.` di `KeyName`, karena dipakai untuk menemukan file properties itu sendiri.
 
 ## Ukuran terminal
 

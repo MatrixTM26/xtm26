@@ -6,15 +6,36 @@ import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class PlatformDetector {
-    public enum Platform { Linux, Termux, Windows, Mac, Other }
+    public enum Platform {
+        Linux,
+        Termux,
+        Windows,
+        Mac,
+        Other
+    }
 
-    private enum Resource { System, Config, Platform, PlatformDetector }
+    private enum Resource {
+        System,
+        Config,
+        Platform,
+        PlatformDetector
+    }
 
-    private enum Setting { NameProperty, WindowsName, MacName, LinuxName, TermuxVariable, PrefixVariable, TermuxPackage, TerminalDevice }
+    private enum Setting {
+        NameProperty,
+        WindowsName,
+        MacName,
+        LinuxName,
+        TermuxVariable,
+        PrefixVariable,
+        TermuxPackage,
+        TerminalDevice
+    }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Platform, Resource.PlatformDetector);
 
-    private PlatformDetector() {}
+    private PlatformDetector() {
+    }
 
     public static Platform Current() {
         var Name = System.getProperty(Settings.Text(Setting.NameProperty), Symbol.Empty);
@@ -58,6 +79,7 @@ public final class PlatformDetector {
     private static boolean IsTermux() {
         var Package = Settings.Text(Setting.TermuxPackage);
         var Prefix = System.getenv(Settings.Text(Setting.PrefixVariable));
-        return System.getenv(Settings.Text(Setting.TermuxVariable)) != null || (Prefix != null && Prefix.contains(Package));
+        return System.getenv(Settings.Text(Setting.TermuxVariable)) != null
+            || (Prefix != null && Prefix.contains(Package));
     }
 }

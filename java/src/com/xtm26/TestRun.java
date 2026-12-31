@@ -4,14 +4,19 @@ import module java.base;
 
 import com.xtm26.stdio.input.ArgumentParser;
 import com.xtm26.stdio.input.TerminalPromptInput;
+import com.xtm26.stdio.input.TerminalShellPrompt;
+import com.xtm26.stdio.input.shell.PromptFrame;
 import com.xtm26.stdio.output.HelpPrinter;
 import com.xtm26.stdio.output.Logger;
+import com.xtm26.stdio.output.TerminalColor;
 import com.xtm26.stdio.output.TerminalOutputBorder;
 import com.xtm26.stdio.output.TerminalOutputTable;
 import com.xtm26.stdio.output.border.BorderColor;
 import com.xtm26.stdio.output.border.BorderFrame;
+import com.xtm26.stdio.output.border.BorderSpacing;
 import com.xtm26.stdio.output.border.BorderStyle;
 import com.xtm26.string.character.symbol.Symbol;
+import com.xtm26.string.character.width.TextAlign;
 import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.exception.InputException;
@@ -25,13 +30,108 @@ import com.xtm26.system.terminal.window.Clear;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 final class TestRun {
-    private enum Resource { Config, TestRun, TestRunHelp, TestRunColors, Missing }
+    private enum Resource {
+        Config,
+        TestRun,
+        TestRunHelp,
+        TestRunFrame,
+        Missing
+    }
 
-    private enum Option { Help, Level, Color, LogFile }
+    private enum Option {
+        Help,
+        Level,
+        Color,
+        LogFile
+    }
 
-    private enum Demo { Help, Platform, Logger, Border, Table, Prompt, Keyboard, Signal, Clear, Failure }
+    private enum Demo {
+        Help,
+        Platform,
+        Logger,
+        Border,
+        Table,
+        Prompt,
+        Shell,
+        Keyboard,
+        Signal,
+        Clear,
+        Failure
+    }
 
-    private enum Message { Usage, HelpTitle, MenuTitle, ExitLabel, UnknownValue, PlatformTitle, PropertyHeader, ValueHeader, PlatformLabel, TerminalLabel, ColorLabel, CharsetLabel, ColumnsLabel, RowsLabel, SourceLabel, LogVerbose, LogDebug, LogInfo, LogWarn, LogError, LoadingText, LoadingMilliseconds, DemoHost, DemoPort, DemoPercent, BorderTitle, BorderCaption, LongText, ColoredTitle, ColoredText, WideTitle, WideText, StyleText, TableTitle, ModuleHeader, PurposeHeader, TableRows, NamePrompt, NameDefault, NumberPrompt, NumberMinimum, NumberMaximum, SecretPrompt, ConfirmPrompt, ResultTitle, ResultFormat, KeyboardHint, KeyboardUnsupported, KeyFormat, QuitKey, SignalHint, SignalSeconds, SignalCaught, SignalTimeout, SignalUnsupported, ResizeFormat, Cleared, BrokenNumber }
+    private enum Message {
+        Usage,
+        HelpTitle,
+        MenuTitle,
+        ExitLabel,
+        UnknownValue,
+        PlatformTitle,
+        PropertyHeader,
+        ValueHeader,
+        PlatformLabel,
+        TerminalLabel,
+        ColorLabel,
+        CharsetLabel,
+        ColumnsLabel,
+        RowsLabel,
+        SourceLabel,
+        LogVerbose,
+        LogDebug,
+        LogInfo,
+        LogWarn,
+        LogError,
+        LoadingText,
+        LoadingMilliseconds,
+        DemoHost,
+        DemoPort,
+        DemoPercent,
+        BorderTitle,
+        BorderCaption,
+        LongText,
+        InlineColor,
+        InlineWord,
+        CompactTitle,
+        CompactText,
+        CompactAlign,
+        CompactColor,
+        CompactMargin,
+        CompactPadding,
+        CompactWidth,
+        WideTitle,
+        WideText,
+        StyleText,
+        TableTitle,
+        ModuleHeader,
+        PurposeHeader,
+        TableRows,
+        NamePrompt,
+        NameDefault,
+        NumberPrompt,
+        NumberMinimum,
+        NumberMaximum,
+        SecretPrompt,
+        ConfirmPrompt,
+        ResultTitle,
+        ResultFormat,
+        KeyboardHint,
+        KeyboardUnsupported,
+        KeyFormat,
+        QuitKey,
+        SignalHint,
+        SignalSeconds,
+        SignalCaught,
+        SignalTimeout,
+        SignalUnsupported,
+        ResizeFormat,
+        Cleared,
+        BrokenNumber,
+        BatchDemos,
+        RowSeparator,
+        CellSeparator,
+        ShellHint,
+        ShellEcho,
+        ShellTimeFormat
+    }
 
     private final ConfigLoader.Config Text = ConfigLoader.Load(Resource.Config, Resource.TestRun);
 
@@ -50,12 +150,11 @@ final class TestRun {
 
         if (Parsed.Has(Option.Help)) {
             ShowHelp();
-        } else if (!Parsed.Values().isEmpty()) {
-            Parsed.Values().stream().map(Value -> Choose(Value, Demo.class)).toList().forEach(this::Run);
-        } else if (PlatformDetector.IsTerminal()) {
+        } else if (Parsed.Values().isEmpty() && PlatformDetector.IsTerminal()) {
             Menu();
         } else {
-            Stream.of(Demo.Platform, Demo.Logger, Demo.Border, Demo.Table, Demo.Failure).forEach(this::Run);
+            var Names = Parsed.Values().isEmpty() ? Text.Items(Message.BatchDemos) : Parsed.Values();
+            Names.stream().map(Value -> Choose(Value, Demo.class)).toList().forEach(this::Run);
         }
     }
 
@@ -80,6 +179,7 @@ final class TestRun {
             case Border -> ShowBorder();
             case Table -> ShowTable();
             case Prompt -> ShowPrompt();
+            case Shell -> ShowShell();
             case Keyboard -> ShowKeyboard();
             case Signal -> ShowSignal();
             case Clear -> ShowClear();
@@ -112,9 +212,20 @@ final class TestRun {
 
     private void ShowBorder() {
         var Base = BorderFrame.Default();
-        var Custom = BorderColor.From(ConfigLoader.Load(Resource.Config, Resource.TestRunColors));
         TerminalOutputBorder.Print(Say(Message.LongText), Base.Titled(Say(Message.BorderTitle)).Captioned(Say(Message.BorderCaption)));
-        TerminalOutputBorder.Print(Say(Message.ColoredText), Base.Titled(Say(Message.ColoredTitle)).Captioned(Say(Message.BorderCaption)).Colored(Custom));
+
+        var Theme = BorderFrame.From(ConfigLoader.Load(Resource.Config, Resource.TestRunFrame));
+        var Word = TerminalColor.Of(Say(Message.InlineColor)).Paint(Say(Message.InlineWord));
+        TerminalOutputBorder.Print(Say(Message.CompactText, Word), Theme);
+
+        var Compact = Base
+            .Titled(Say(Message.CompactTitle), Choose(Say(Message.CompactAlign), TextAlign.class))
+            .Colored(BorderColor.TitleColor, Say(Message.CompactColor))
+            .Margined(BorderSpacing.From(Text, Message.CompactMargin))
+            .Padded(BorderSpacing.From(Text, Message.CompactPadding))
+            .Limited(Text.Number(Message.CompactWidth));
+        TerminalOutputBorder.Print(Say(Message.CompactText, Word), Compact);
+
         TerminalOutputBorder.Print(Say(Message.WideTitle), Say(Message.WideText));
         for (var Style : BorderStyle.values()) {
             TerminalOutputBorder.Print(Say(Message.StyleText, KeyName.Of(Style)), Base.Styled(Style));
@@ -122,7 +233,9 @@ final class TestRun {
     }
 
     private void ShowTable() {
-        var Rows = Arrays.stream(Say(Message.TableRows).split(Symbol.Semicolon)).map(Line -> Arrays.asList(Line.split(Symbol.Colon, 2))).toList();
+        var Rows = Arrays.stream(Say(Message.TableRows).split(Pattern.quote(Say(Message.RowSeparator))))
+            .map(Line -> Arrays.asList(Line.split(Pattern.quote(Say(Message.CellSeparator)), 2)))
+            .toList();
         TerminalOutputTable.Print(List.of(Say(Message.ModuleHeader), Say(Message.PurposeHeader)), Rows, TerminalOutputTable.DefaultFrame().Titled(Say(Message.TableTitle)));
     }
 
@@ -135,6 +248,17 @@ final class TestRun {
         TerminalOutputBorder.Print(Say(Message.ResultTitle), Say(Message.ResultFormat, Name, Chosen, Length, Confirmed));
     }
 
+    private void ShowShell() {
+        var Time = DateTimeFormatter.ofPattern(Say(Message.ShellTimeFormat));
+        IO.println(Say(Message.ShellHint));
+        new TerminalShellPrompt().Run(
+            () -> PromptFrame.Default().Noted(LocalTime.now().format(Time)),
+            Command -> {
+                Logger.Info(Say(Message.ShellEcho), Command);
+                return true;
+        });
+    }
+
     private void ShowKeyboard() {
         var Reader = KeyPressReader.Open();
         if (Reader.isEmpty()) {
@@ -145,9 +269,11 @@ final class TestRun {
             IO.println(Say(Message.KeyboardHint));
             while (true) {
                 var Press = Keys.Read();
-                if (Press.Type() == KeyPressReader.Key.Escape || Press.Type() == KeyPressReader.Key.Interrupt || Press.Value().equals(Say(Message.QuitKey))) {
-                    return;
-                }
+                if (Press.Type() == KeyPressReader.Key.Escape || Press.Type() == KeyPressReader.Key.Interrupt
+                    || Press.Type() == KeyPressReader.Key.EndOfInput
+                    || Press.Value().equals(Say(Message.QuitKey))) {
+                        return;
+                    }
                 Logger.Info(Say(Message.KeyFormat), Press.Type(), Press.Value());
             }
         }
@@ -155,15 +281,17 @@ final class TestRun {
 
     private void ShowSignal() {
         var Seconds = Text.Number(Message.SignalSeconds);
-        try (var _ = WindowResizeSignal.Register(Size -> Logger.Info(Say(Message.ResizeFormat), Size.Columns(), Size.Rows())); var Interrupt = KeyboardInterruptSignal.Watch()) {
-            if (!Interrupt.Binding().IsActive()) {
-                Logger.Warn(Say(Message.SignalUnsupported));
-                return;
+        try (var _ = WindowResizeSignal.Register(
+            Size -> Logger.Info(Say(Message.ResizeFormat), Size.Columns(), Size.Rows()));
+            var Interrupt = KeyboardInterruptSignal.Watch()) {
+                if (!Interrupt.Binding().IsActive()) {
+                    Logger.Warn(Say(Message.SignalUnsupported));
+                    return;
+                }
+                Logger.Info(Say(Message.SignalHint), Seconds);
+                var Caught = Interrupt.Await(Duration.ofSeconds(Seconds));
+                Logger.Info(Say(Caught ? Message.SignalCaught : Message.SignalTimeout));
             }
-            Logger.Info(Say(Message.SignalHint), Seconds);
-            var Caught = Interrupt.Await(Duration.ofSeconds(Seconds));
-            Logger.Info(Say(Caught ? Message.SignalCaught : Message.SignalTimeout));
-        }
     }
 
     private void ShowClear() {
@@ -186,6 +314,7 @@ final class TestRun {
     }
 
     private <T extends Enum<T>> T Choose(String Value, Class<T> Type) {
-        return KeyName.Match(Value, Type).orElseThrow(() -> new InputException(Say(Message.UnknownValue, Value)));
+        return KeyName.Match(Value, Type)
+            .orElseThrow(() -> new InputException(Say(Message.UnknownValue, Value)));
     }
 }

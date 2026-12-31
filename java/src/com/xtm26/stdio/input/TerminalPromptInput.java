@@ -16,17 +16,44 @@ import com.xtm26.system.terminal.window.Clear;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 public final class TerminalPromptInput {
-    private enum Resource { Stdio, Config, Input, TerminalPromptInput }
+    private enum Resource {
+        Stdio,
+        Config,
+        Input,
+        TerminalPromptInput
+    }
 
-    private enum Setting { PromptSuffix, PromptColor, DefaultFormat, YesWords, NoWords, YesHint, NoHint, MaximumAttempts, InvalidMessage, RangeMessage, SelectHint, SelectColor, HintColor, NumberPrompt, CancelKeys }
+    private enum Setting {
+        PromptSuffix,
+        PromptColor,
+        DefaultFormat,
+        YesWords,
+        NoWords,
+        YesHint,
+        NoHint,
+        MaximumAttempts,
+        InvalidMessage,
+        RangeMessage,
+        SelectHint,
+        SelectColor,
+        HintColor,
+        NumberPrompt,
+        CancelKeys,
+        SecretFormat
+    }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.TerminalPromptInput);
 
-    private TerminalPromptInput() {}
+    private TerminalPromptInput() {
+    }
 
     public static Optional<String> Ask(String Prompt) {
+        return ReadLine(Label(Prompt));
+    }
+
+    static Optional<String> ReadLine(String Prefix) {
         try {
-            return Optional.ofNullable(IO.readln(Label(Prompt)));
+            return Optional.ofNullable(IO.readln(Prefix));
         } catch (IOError Failure) {
             ExceptionHandler.Handle(Failure);
             return Optional.empty();
@@ -34,16 +61,22 @@ public final class TerminalPromptInput {
     }
 
     public static String Ask(String Prompt, String Fallback) {
-        return Ask(Settings.Text(Setting.DefaultFormat).formatted(Prompt, Fallback)).map(String::strip).filter(Answer -> !Answer.isEmpty()).orElse(Fallback);
+        return Ask(Settings.Text(Setting.DefaultFormat).formatted(Prompt, Fallback))
+            .map(String::strip)
+            .filter(Answer -> !Answer.isEmpty())
+            .orElse(Fallback);
     }
 
     public static OptionalInt AskNumber(String Prompt, int Minimum, int Maximum) {
-        return AskUntil(Prompt, Answer -> Parse(Answer).filter(Number -> Number >= Minimum && Number <= Maximum), Settings.Text(Setting.RangeMessage), Minimum, Maximum).map(OptionalInt::of).orElseGet(OptionalInt::empty);
+        return AskUntil(Prompt, Answer -> Parse(Answer).filter(Number -> Number >= Minimum && Number <= Maximum), Settings.Text(Setting.RangeMessage), Minimum, Maximum)
+            .map(OptionalInt::of)
+            .orElseGet(OptionalInt::empty);
     }
 
     public static boolean Confirm(String Prompt, boolean Fallback) {
         var Hint = Settings.Text(Fallback ? Setting.YesHint : Setting.NoHint);
-        return AskUntil(Prompt + Symbol.Space + Hint, Answer -> Decide(Answer.toLowerCase(Locale.ROOT), Fallback), Settings.Text(Setting.InvalidMessage)).orElse(false);
+        return AskUntil(Prompt + Symbol.Space + Hint, Answer -> Decide(Answer.toLowerCase(Locale.ROOT), Fallback), Settings.Text(Setting.InvalidMessage))
+            .orElse(false);
     }
 
     private static <T> Optional<T> AskUntil(String Prompt, Function<String, Optional<T>> Reader, String Warning, Object... Arguments) {
@@ -86,7 +119,7 @@ public final class TerminalPromptInput {
             return Ask(Prompt).map(String::toCharArray);
         }
         try {
-            return Optional.ofNullable(Device.readPassword(Symbol.TextToken, Label(Prompt)));
+            return Optional.ofNullable(Device.readPassword(Settings.Text(Setting.SecretFormat), Label(Prompt)));
         } catch (IOError Failure) {
             ExceptionHandler.Handle(Failure);
             return Optional.empty();
@@ -110,7 +143,7 @@ public final class TerminalPromptInput {
 
     private static OptionalInt SelectByArrow(String Prompt, List<String> Options, KeyPressReader Keys) {
         var Window = WindowSizeDetector.Detect();
-        var Selection = Color(Setting.SelectColor);
+        var Selection = TerminalColor.From(Settings, Setting.SelectColor);
         var Marker = Marker();
         var Indent = Symbol.Space.repeat(DisplayWidth.Of(Marker));
         var Room = Math.max(Window.Columns() - DisplayWidth.Of(Marker) - 2, 1);
@@ -118,12 +151,14 @@ public final class TerminalPromptInput {
         var Selected = 0;
         var First = 0;
 
-        IO.println(Label(Prompt) + Color(Setting.HintColor).Paint(Settings.Text(Setting.SelectHint)));
+        IO.println(Label(Prompt) + TerminalColor.From(Settings, Setting.HintColor).Paint(Settings.Text(Setting.SelectHint)));
         while (true) {
             First = Math.clamp(First, Math.max(Selected - Visible + 1, 0), Selected);
             for (var Index = First; Index < First + Visible; Index++) {
                 var Text = DisplayWidth.Truncate(Options.get(Index).replace(Escape.NewLine, Symbol.Space), Room);
-                IO.println(Index == Selected ? Selection.Paint(Marker + Symbol.Space + Text) : Indent + Symbol.Space + Text);
+                IO.println(Index == Selected
+                    ? Selection.Paint(Marker + Symbol.Space + Text)
+                    : Indent + Symbol.Space + Text);
             }
             var Press = Keys.Read();
             switch (Press.Type()) {
@@ -163,10 +198,6 @@ public final class TerminalPromptInput {
     }
 
     private static String Label(String Prompt) {
-        return Color(Setting.PromptColor).Paint(Prompt) + Settings.Text(Setting.PromptSuffix);
-    }
-
-    private static TerminalColor Color(Setting Name) {
-        return TerminalColor.Of(Settings.Text(Name));
+        return TerminalColor.From(Settings, Setting.PromptColor).Paint(Prompt) + Settings.Text(Setting.PromptSuffix);
     }
 }

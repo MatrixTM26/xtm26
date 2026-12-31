@@ -8,19 +8,47 @@ import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.terminal.TerminalWriter;
 
 public final class Logger {
-    public enum Level { Verbose, Debug, Info, Warn, Error }
+    public enum Level {
+        Verbose,
+        Debug,
+        Info,
+        Warn,
+        Error
+    }
 
-    private enum Resource { Stdio, Config, Output, Logger }
+    private enum Resource {
+        Stdio,
+        Config,
+        Output,
+        Logger
+    }
 
-    private enum Setting { Level, Verbose, ConsoleTime, FileEnable, FilePath, TimeFormat, ColorBracket, ColorVerbose, ColorDebug, ColorInfo, ColorWarn, ColorError }
+    private enum Setting {
+        Level,
+        Verbose,
+        ConsoleTime,
+        FileEnable,
+        FilePath,
+        TimeFormat,
+        ColorBracket,
+        ColorVerbose,
+        ColorDebug,
+        ColorInfo,
+        ColorWarn,
+        ColorError,
+        LineToken
+    }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Logger, Resource.Logger);
 
     private static volatile Level Minimum = Settings.Choice(Setting.Level, Level.class);
     private static volatile boolean Detailed = Settings.Flag(Setting.Verbose);
-    private static volatile String Target = Settings.Flag(Setting.FileEnable) ? Settings.Text(Setting.FilePath) : Symbol.Empty;
+    private static volatile String Target = Settings.Flag(Setting.FileEnable)
+        ? Settings.Text(Setting.FilePath)
+        : Symbol.Empty;
 
-    private Logger() {}
+    private Logger() {
+    }
 
     public static void SetLevel(Level Value) {
         Minimum = Value;
@@ -75,9 +103,13 @@ public final class Logger {
         var Text = Format(Message, Arguments);
         var Tag = Current.name().toUpperCase(Locale.ROOT);
         var Time = Bracketed(Timestamp()) + Symbol.Space;
-        var Bracket = Color(Setting.ColorBracket);
+        var Bracket = TerminalColor.From(Settings, Setting.ColorBracket);
 
-        IO.println((Settings.Flag(Setting.ConsoleTime) ? Time : Symbol.Empty) + Bracket.Paint(Symbol.LeftSquareBracket) + Color(ColorOf(Current)).Paint(Tag) + Bracket.Paint(Symbol.RightSquareBracket) + Symbol.Space + Text);
+        IO.println((Settings.Flag(Setting.ConsoleTime) ? Time : Symbol.Empty)
+            + Bracket.Paint(Symbol.LeftSquareBracket)
+            + TerminalColor.From(Settings, ColorOf(Current)).Paint(Tag)
+            + Bracket.Paint(Symbol.RightSquareBracket)
+            + Symbol.Space + Text);
 
         if (!Target.isEmpty()) {
             Store(Time + Bracketed(Tag) + Symbol.Space + Escape.Strip(Text));
@@ -94,10 +126,6 @@ public final class Logger {
         };
     }
 
-    private static TerminalColor Color(Setting Name) {
-        return TerminalColor.Of(Settings.Text(Name));
-    }
-
     private static String Bracketed(String Text) {
         return Symbol.LeftSquareBracket + Text + Symbol.RightSquareBracket;
     }
@@ -108,7 +136,7 @@ public final class Logger {
 
     private static String Format(String Message, Object... Arguments) {
         if (Arguments.length == 0) {
-            return Message.replace(Symbol.LineToken, System.lineSeparator());
+            return Message.replace(Settings.Text(Setting.LineToken), System.lineSeparator());
         }
         try {
             return Message.formatted(Arguments);
@@ -123,7 +151,8 @@ public final class Logger {
             Files.createDirectories(Location.getParent());
             Files.writeString(Location, Line + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException | IllegalArgumentException | SecurityException Failure) {
-            IO.println(Color(Setting.ColorError).Paint(Bracketed(Failure.getClass().getSimpleName())) + Symbol.Space + Failure.getMessage());
+            IO.println(TerminalColor.From(Settings, Setting.ColorError).Paint(Bracketed(Failure.getClass().getSimpleName()))
+                + Symbol.Space + Failure.getMessage());
         }
     }
 }

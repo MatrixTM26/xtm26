@@ -6,9 +6,16 @@ import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class ProcessRunner {
-    private enum Resource { System, Config, Process, ProcessRunner }
+    private enum Resource {
+        System,
+        Config,
+        Process,
+        ProcessRunner
+    }
 
-    private enum Setting { TimeoutMilliseconds }
+    private enum Setting {
+        TimeoutMilliseconds
+    }
 
     public record Outcome(int ExitCode, String Output) {
         public boolean IsSuccess() {
@@ -16,7 +23,8 @@ public final class ProcessRunner {
         }
     }
 
-    private ProcessRunner() {}
+    private ProcessRunner() {
+    }
 
     public static Optional<Outcome> Capture(List<String> Command, File Input) {
         var Builder = new ProcessBuilder(Command).redirectErrorStream(true);
@@ -31,10 +39,12 @@ public final class ProcessRunner {
     }
 
     private static Optional<Outcome> Execute(ProcessBuilder Builder) {
-        var Timeout = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Process, Resource.ProcessRunner).Number(Setting.TimeoutMilliseconds);
+        var Timeout = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Process, Resource.ProcessRunner)
+            .Number(Setting.TimeoutMilliseconds);
         try (var Workers = Executors.newVirtualThreadPerTaskExecutor()) {
             var Child = Builder.start();
-            var Output = Workers.submit(() -> new String(Child.getInputStream().readAllBytes(), Charset.defaultCharset()));
+            var Output = Workers.submit(
+                () -> new String(Child.getInputStream().readAllBytes(), Charset.defaultCharset()));
             if (!Child.waitFor(Timeout, TimeUnit.MILLISECONDS)) {
                 Child.destroyForcibly();
                 return Optional.empty();

@@ -12,13 +12,37 @@ public enum BorderStyle {
     Ascii,
     Plain;
 
-    public enum Part { TopLeft, TopRight, BottomLeft, BottomRight, Horizontal, Vertical, TopJoin, BottomJoin, LeftJoin, RightJoin, Cross }
+    public enum Part {
+        TopLeft,
+        TopRight,
+        BottomLeft,
+        BottomRight,
+        Horizontal,
+        Vertical,
+        TopJoin,
+        BottomJoin,
+        LeftJoin,
+        RightJoin,
+        Cross
+    }
 
-    private enum Resource { Stdio, Config, Output, Border, BorderStyle }
+    private enum Setting {
+        Fallback
+    }
+
+    private enum Resource {
+        Stdio,
+        Config,
+        Output,
+        Border,
+        BorderStyle
+    }
 
     public String Glyphs() {
         var Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Border, Resource.BorderStyle);
-        var Choice = PlatformDetector.CanEncode(Settings.Text(this)) ? this : Ascii;
+        var Choice = PlatformDetector.CanEncode(Settings.Text(this))
+            ? this
+            : Settings.Choice(Setting.Fallback, BorderStyle.class);
         var Glyphs = Settings.Text(Choice);
         if (Glyphs.length() != Part.values().length) {
             throw Settings.Invalid(KeyName.Of(Choice), null);

@@ -11,7 +11,8 @@ public final class SignalBinding {
         }
     }
 
-    private SignalBinding() {}
+    private SignalBinding() {
+    }
 
     public static Registration Bind(String Name, Runnable Action) {
         try {

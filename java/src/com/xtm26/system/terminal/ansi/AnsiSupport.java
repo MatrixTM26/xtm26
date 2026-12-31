@@ -8,18 +8,38 @@ import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.terminal.console.WindowsConsole;
 
 public final class AnsiSupport {
-    public enum Mode { Auto, Always, Never }
+    public enum Mode {
+        Auto,
+        Always,
+        Never
+    }
 
-    private enum Resource { System, Config, Terminal, Ansi, AnsiSupport }
+    private enum Resource {
+        System,
+        Config,
+        Terminal,
+        Ansi,
+        AnsiSupport
+    }
 
-    private enum Setting { ColorMode, NoColorVariable, TermVariable, DumbTerminal, WindowsVariables, GetModeFunction, SetModeFunction, VirtualTerminalFlag }
+    private enum Setting {
+        ColorMode,
+        NoColorVariable,
+        TermVariable,
+        DumbTerminal,
+        WindowsVariables,
+        GetModeFunction,
+        SetModeFunction,
+        VirtualTerminalFlag
+    }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Ansi, Resource.AnsiSupport);
 
     private static volatile Mode Selected = Settings.Choice(Setting.ColorMode, Mode.class);
     private static Boolean WindowsReady;
 
-    private AnsiSupport() {}
+    private AnsiSupport() {
+    }
 
     public static void Use(Mode Value) {
         Selected = Value;
@@ -46,7 +66,8 @@ public final class AnsiSupport {
     private static synchronized boolean HasWindowsSupport() {
         if (WindowsReady == null) {
             WindowsReady = false;
-            WindowsReady = EnableVirtualTerminal() || Settings.Items(Setting.WindowsVariables).stream().anyMatch(Name -> System.getenv(Name) != null);
+            WindowsReady = EnableVirtualTerminal()
+                || Settings.Items(Setting.WindowsVariables).stream().anyMatch(Name -> System.getenv(Name) != null);
         }
         return WindowsReady;
     }
@@ -60,11 +81,11 @@ public final class AnsiSupport {
         }
         try (var Memory = Arena.ofConfined()) {
             var State = Memory.allocate(ValueLayout.JAVA_INT);
-            if ((int)NativeFunction.Call(Reader.get(), Device.get(), State) == 0) {
+            if ((int) NativeFunction.Call(Reader.get(), Device.get(), State) == 0) {
                 return false;
             }
             var Flags = State.get(ValueLayout.JAVA_INT, 0) | Settings.Number(Setting.VirtualTerminalFlag);
-            return (int)NativeFunction.Call(Writer.get(), Device.get(), Flags) != 0;
+            return (int) NativeFunction.Call(Writer.get(), Device.get(), Flags) != 0;
         }
     }
 }

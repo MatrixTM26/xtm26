@@ -6,9 +6,17 @@ import com.xtm26.system.loader.ConfigLoader;
 import com.xtm26.system.signal.SignalBinding;
 
 public final class KeyboardInterruptSignal {
-    private enum Resource { System, Config, Signal, Keyboard, KeyboardInterruptSignal }
+    private enum Resource {
+        System,
+        Config,
+        Signal,
+        Keyboard,
+        KeyboardInterruptSignal
+    }
 
-    private enum Setting { SignalName }
+    private enum Setting {
+        SignalName
+    }
 
     public record Watcher(CountDownLatch Pressed, SignalBinding.Registration Binding) implements AutoCloseable {
         public boolean Await(Duration Limit) {
@@ -26,7 +34,8 @@ public final class KeyboardInterruptSignal {
         }
     }
 
-    private KeyboardInterruptSignal() {}
+    private KeyboardInterruptSignal() {
+    }
 
     public static SignalBinding.Registration Register(Runnable Action) {
         var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Keyboard, Resource.KeyboardInterruptSignal);

@@ -11,7 +11,23 @@ import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.process.ProcessRunner;
 
 public final class KeyPressReader implements AutoCloseable {
-    public enum Key { Text, Enter, Escape, Backspace, Tab, Delete, Up, Down, Left, Right, Home, End, Interrupt, Unknown }
+    public enum Key {
+        Text,
+        Enter,
+        Escape,
+        Backspace,
+        Tab,
+        Delete,
+        Up,
+        Down,
+        Left,
+        Right,
+        Home,
+        End,
+        Interrupt,
+        EndOfInput,
+        Unknown
+    }
 
     public record KeyPress(Key Type, String Value) {
         static KeyPress Of(Key Type) {
@@ -19,9 +35,44 @@ public final class KeyPressReader implements AutoCloseable {
         }
     }
 
-    private enum Resource { System, Config, Signal, Keyboard, KeyPressReader }
+    private enum Resource {
+        System,
+        Config,
+        Signal,
+        Keyboard,
+        KeyPressReader
+    }
 
-    private enum Setting { SaveCommand, RawCommand, RestoreCommand, EscapeDelayMilliseconds, WindowsLibrary, ReadFunction, WindowsPrefixes, WindowsUp, WindowsDown, WindowsLeft, WindowsRight, WindowsHome, WindowsEnd, WindowsDelete, SequenceUp, SequenceDown, SequenceLeft, SequenceRight, SequenceHome, SequenceEnd, SequenceDelete, EnterCodes, BackspaceCodes, TabCodes, EscapeCodes, InterruptCodes }
+    private enum Setting {
+        SaveCommand,
+        RawCommand,
+        RestoreCommand,
+        EscapeDelayMilliseconds,
+        WindowsLibrary,
+        ReadFunction,
+        WindowsPrefixes,
+        WindowsUp,
+        WindowsDown,
+        WindowsLeft,
+        WindowsRight,
+        WindowsHome,
+        WindowsEnd,
+        WindowsDelete,
+        SequenceUp,
+        SequenceDown,
+        SequenceLeft,
+        SequenceRight,
+        SequenceHome,
+        SequenceEnd,
+        SequenceDelete,
+        EnterCodes,
+        BackspaceCodes,
+        TabCodes,
+        EscapeCodes,
+        InterruptCodes,
+        EofCodes,
+        SequenceTerminator
+    }
 
     private enum Navigation {
         Up(Setting.SequenceUp, Setting.WindowsUp, Key.Up),
@@ -80,7 +131,8 @@ public final class KeyPressReader implements AutoCloseable {
     }
 
     private static Optional<KeyPressReader> OpenWindows() {
-        return NativeFunction.Find(Settings.Text(Setting.WindowsLibrary), Settings.Text(Setting.ReadFunction), FunctionDescriptor.of(ValueLayout.JAVA_CHAR)).map(Function -> new KeyPressReader(null, Function, () -> {}));
+        return NativeFunction.Find(Settings.Text(Setting.WindowsLibrary), Settings.Text(Setting.ReadFunction), FunctionDescriptor.of(ValueLayout.JAVA_CHAR))
+            .map(Function -> new KeyPressReader(null, Function, () -> {}));
     }
 
     private static Optional<KeyPressReader> OpenUnix() {
@@ -88,7 +140,8 @@ public final class KeyPressReader implements AutoCloseable {
         if (State.isEmpty()) {
             return Optional.empty();
         }
-        var Previous = Stream.concat(Settings.Items(Setting.RestoreCommand).stream(), Stream.of(State.get())).toList();
+        var Previous = Stream.concat(Settings.Items(Setting.RestoreCommand).stream(), Stream.of(State.get()))
+            .toList();
         Runnable Reset = () -> Terminal(Previous);
         var Hook = new Thread(Reset);
         Runtime.getRuntime().addShutdownHook(Hook);
@@ -122,13 +175,15 @@ public final class KeyPressReader implements AutoCloseable {
     }
 
     private static Optional<String> Terminal(List<String> Command) {
-        return ProcessRunner.Capture(Command, PlatformDetector.TerminalDevice()).filter(ProcessRunner.Outcome::IsSuccess).map(ProcessRunner.Outcome::Output);
+        return ProcessRunner.Capture(Command, PlatformDetector.TerminalDevice())
+            .filter(ProcessRunner.Outcome::IsSuccess)
+            .map(ProcessRunner.Outcome::Output);
     }
 
     private KeyPress ReadUnix() throws IOException {
         var First = Input.read();
         if (First < 0) {
-            return KeyPress.Of(Key.Interrupt);
+            return KeyPress.Of(Key.EndOfInput);
         }
         if (Matches(Setting.EscapeCodes, First)) {
             return ReadSequence();
@@ -139,7 +194,7 @@ public final class KeyPressReader implements AutoCloseable {
         }
         var Length = First >= 0xF0 ? 4 : First >= 0xE0 ? 3 : First >= 0xC0 ? 2 : 1;
         var Bytes = new byte[Length];
-        Bytes[0] = (byte)First;
+        Bytes[0] = (byte) First;
         Input.readNBytes(Bytes, 1, Length - 1);
         return new KeyPress(Key.Text, new String(Bytes, StandardCharsets.UTF_8));
     }
@@ -147,14 +202,14 @@ public final class KeyPressReader implements AutoCloseable {
     private KeyPress ReadSequence() throws IOException {
         var Sequence = new StringBuilder();
         while (Pending()) {
-            var Letter = (char)Input.read();
+            var Letter = (char) Input.read();
             Sequence.append(Letter);
             var Typed = Sequence.toString();
             var Found = Navigation.Find(Item -> Settings.Items(Item.Sequence).contains(Typed));
             if (Found.isPresent()) {
                 return KeyPress.Of(Found.get());
             }
-            if (Sequence.length() > 1 && (Character.isLetter(Letter) || Letter == Symbol.Tilde.charAt(0))) {
+            if (Sequence.length() > 1 && (Character.isLetter(Letter) || Letter == Settings.Text(Setting.SequenceTerminator).charAt(0))) {
                 break;
             }
         }
@@ -174,9 +229,9 @@ public final class KeyPressReader implements AutoCloseable {
     }
 
     private KeyPress ReadWindows() {
-        var Code = (int)(char)NativeFunction.Call(Native);
+        var Code = (int) (char) NativeFunction.Call(Native);
         if (Matches(Setting.WindowsPrefixes, Code)) {
-            var Scan = (int)(char)NativeFunction.Call(Native);
+            var Scan = (int) (char) NativeFunction.Call(Native);
             return KeyPress.Of(Navigation.Find(Item -> Matches(Item.Scan, Scan)).orElse(Key.Unknown));
         }
         if (Matches(Setting.EscapeCodes, Code)) {
@@ -186,15 +241,19 @@ public final class KeyPressReader implements AutoCloseable {
         if (Control.isPresent()) {
             return KeyPress.Of(Control.get());
         }
-        var Value = new StringBuilder().append((char)Code);
-        if (Character.isHighSurrogate((char)Code)) {
-            Value.append((char)NativeFunction.Call(Native));
+        var Value = new StringBuilder().append((char) Code);
+        if (Character.isHighSurrogate((char) Code)) {
+            Value.append((char) NativeFunction.Call(Native));
         }
         return new KeyPress(Key.Text, Value.toString());
     }
 
     private Optional<Key> Control(int Code) {
-        return Map.of(Setting.EnterCodes, Key.Enter, Setting.BackspaceCodes, Key.Backspace, Setting.TabCodes, Key.Tab, Setting.InterruptCodes, Key.Interrupt).entrySet().stream().filter(Entry -> Matches(Entry.getKey(), Code)).map(Map.Entry::getValue).findFirst();
+        return Map.of(Setting.EnterCodes, Key.Enter, Setting.BackspaceCodes, Key.Backspace, Setting.TabCodes, Key.Tab, Setting.InterruptCodes, Key.Interrupt, Setting.EofCodes, Key.EndOfInput)
+            .entrySet().stream()
+            .filter(Entry -> Matches(Entry.getKey(), Code))
+            .map(Map.Entry::getValue)
+            .findFirst();
     }
 
     private static boolean Matches(Setting Name, int Code) {

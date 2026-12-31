@@ -7,11 +7,20 @@ import com.xtm26.system.signal.SignalBinding;
 import com.xtm26.system.terminal.window.WindowSizeDetector;
 
 public final class WindowResizeSignal {
-    private enum Resource { System, Config, Signal, Window, WindowResizeSignal }
+    private enum Resource {
+        System,
+        Config,
+        Signal,
+        Window,
+        WindowResizeSignal
+    }
 
-    private enum Setting { SignalName }
+    private enum Setting {
+        SignalName
+    }
 
-    private WindowResizeSignal() {}
+    private WindowResizeSignal() {
+    }
 
     public static SignalBinding.Registration Register(Consumer<WindowSizeDetector.WindowSize> Action) {
         var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Window, Resource.WindowResizeSignal);

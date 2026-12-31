@@ -9,11 +9,21 @@ import com.xtm26.system.process.ProcessRunner;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
 public final class Clear {
-    private enum Resource { System, Config, Terminal, Window, Clear }
+    private enum Resource {
+        System,
+        Config,
+        Terminal,
+        Window,
+        Clear
+    }
 
-    private enum Setting { UnixCommand, WindowsCommand }
+    private enum Setting {
+        UnixCommand,
+        WindowsCommand
+    }
 
-    private Clear() {}
+    private Clear() {
+    }
 
     public static void Screen() {
         if (!PlatformDetector.IsTerminal()) {
@@ -24,7 +34,8 @@ public final class Clear {
             return;
         }
         var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.Clear);
-        ProcessRunner.Interact(Settings.Items(PlatformDetector.IsWindows() ? Setting.WindowsCommand : Setting.UnixCommand));
+        ProcessRunner.Interact(Settings.Items(
+            PlatformDetector.IsWindows() ? Setting.WindowsCommand : Setting.UnixCommand));
     }
 
     public static void Line() {

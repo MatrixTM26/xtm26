@@ -11,7 +11,12 @@ import com.xtm26.system.process.ProcessRunner;
 import com.xtm26.system.terminal.console.WindowsConsole;
 
 public final class WindowSizeDetector {
-    public enum Source { Native, Command, Environment, Default }
+    public enum Source {
+        Native,
+        Command,
+        Environment,
+        Default
+    }
 
     public record WindowSize(int Columns, int Rows, Source Origin) {
         public boolean IsValid() {
@@ -19,22 +24,66 @@ public final class WindowSizeDetector {
         }
     }
 
-    private enum Resource { System, Config, Terminal, Window, WindowSizeDetector }
+    private enum Resource {
+        System,
+        Config,
+        Terminal,
+        Window,
+        WindowSizeDetector
+    }
 
-    private enum Setting { NativeEnable, DefaultColumns, DefaultRows, ColumnsVariable, RowsVariable, UnixCommand, WindowsCommand, NumberPattern, LinuxRequest, MacRequest, IoctlFunction, BufferInfoFunction }
+    private enum Setting {
+        NativeEnable,
+        DefaultColumns,
+        DefaultRows,
+        ColumnsVariable,
+        RowsVariable,
+        UnixCommand,
+        WindowsCommand,
+        NumberPattern,
+        LinuxRequest,
+        MacRequest,
+        IoctlFunction,
+        BufferInfoFunction
+    }
 
-    private enum Descriptor { Input, Output, Error }
+    private enum Descriptor {
+        Input,
+        Output,
+        Error
+    }
 
-    private enum UnixField { Rows, Columns, PixelWidth, PixelHeight }
+    private enum UnixField {
+        Rows,
+        Columns,
+        PixelWidth,
+        PixelHeight
+    }
 
-    private enum WindowsField { SizeColumns, SizeRows, CursorColumn, CursorRow, Attributes, Left, Top, Right, Bottom, MaximumColumns, MaximumRows }
+    private enum WindowsField {
+        SizeColumns,
+        SizeRows,
+        CursorColumn,
+        CursorRow,
+        Attributes,
+        Left,
+        Top,
+        Right,
+        Bottom,
+        MaximumColumns,
+        MaximumRows
+    }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.WindowSizeDetector);
 
-    private WindowSizeDetector() {}
+    private WindowSizeDetector() {
+    }
 
     public static WindowSize Detect() {
-        return DetectNative().or(WindowSizeDetector::DetectCommand).or(WindowSizeDetector::DetectEnvironment).orElseGet(() -> new WindowSize(Settings.Number(Setting.DefaultColumns), Settings.Number(Setting.DefaultRows), Source.Default));
+        return DetectNative()
+            .or(WindowSizeDetector::DetectCommand)
+            .or(WindowSizeDetector::DetectEnvironment)
+            .orElseGet(() -> new WindowSize(Settings.Number(Setting.DefaultColumns), Settings.Number(Setting.DefaultRows), Source.Default));
     }
 
     private static Optional<WindowSize> DetectNative() {
@@ -50,16 +99,19 @@ public final class WindowSizeDetector {
     }
 
     private static Optional<WindowSize> DetectUnix() {
-        var Request = Settings.Number(PlatformDetector.Current() == PlatformDetector.Platform.Mac ? Setting.MacRequest : Setting.LinuxRequest);
+        var Request = Settings.Number(PlatformDetector.Current() == PlatformDetector.Platform.Mac
+            ? Setting.MacRequest
+            : Setting.LinuxRequest);
         var RequestLayout = ValueLayout.ADDRESS.byteSize() == Long.BYTES ? ValueLayout.JAVA_LONG : ValueLayout.JAVA_INT;
         var Function = NativeFunction.Find(Symbol.Empty, Settings.Text(Setting.IoctlFunction), FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, RequestLayout, ValueLayout.ADDRESS), Linker.Option.firstVariadicArg(2));
         if (Function.isEmpty()) {
             return Optional.empty();
         }
         try (var Memory = Arena.ofConfined()) {
-            var Structure = Memory.allocate(MemoryLayout.sequenceLayout(UnixField.values().length, ValueLayout.JAVA_SHORT));
+            var Structure = Memory.allocate(
+                MemoryLayout.sequenceLayout(UnixField.values().length, ValueLayout.JAVA_SHORT));
             for (var Handle : List.of(Descriptor.Output, Descriptor.Error, Descriptor.Input)) {
-                if ((int)NativeFunction.Call(Function.get(), Handle.ordinal(), Request, Structure) != 0) {
+                if ((int) NativeFunction.Call(Function.get(), Handle.ordinal(), Request, Structure) != 0) {
                     continue;
                 }
                 var Size = new WindowSize(Short.toUnsignedInt(Structure.getAtIndex(ValueLayout.JAVA_SHORT, UnixField.Columns.ordinal())), Short.toUnsignedInt(Structure.getAtIndex(ValueLayout.JAVA_SHORT, UnixField.Rows.ordinal())), Source.Native);
@@ -78,8 +130,9 @@ public final class WindowSizeDetector {
             return Optional.empty();
         }
         try (var Memory = Arena.ofConfined()) {
-            var Structure = Memory.allocate(MemoryLayout.sequenceLayout(WindowsField.values().length, ValueLayout.JAVA_SHORT));
-            if ((int)NativeFunction.Call(Reader.get(), Device.get(), Structure) == 0) {
+            var Structure = Memory.allocate(
+                MemoryLayout.sequenceLayout(WindowsField.values().length, ValueLayout.JAVA_SHORT));
+            if ((int) NativeFunction.Call(Reader.get(), Device.get(), Structure) == 0) {
                 return Optional.empty();
             }
             var Columns = Field(Structure, WindowsField.Right) - Field(Structure, WindowsField.Left) + 1;
@@ -99,8 +152,13 @@ public final class WindowSizeDetector {
         }
         var Command = Settings.Items(Windows ? Setting.WindowsCommand : Setting.UnixCommand);
         var Digits = Pattern.compile(Settings.Text(Setting.NumberPattern));
-        var Numbers = ProcessRunner.Capture(Command, Windows ? null : PlatformDetector.TerminalDevice()).filter(ProcessRunner.Outcome::IsSuccess).map(Result -> Digits.matcher(Result.Output()).results().map(MatchResult::group).limit(2).toList()).orElse(List.of());
-        return Numbers.size() < 2 ? Optional.empty() : Parse(Numbers.getLast(), Numbers.getFirst(), Source.Command);
+        var Numbers = ProcessRunner.Capture(Command, Windows ? null : PlatformDetector.TerminalDevice())
+            .filter(ProcessRunner.Outcome::IsSuccess)
+            .map(Result -> Digits.matcher(Result.Output()).results().map(MatchResult::group).limit(2).toList())
+            .orElse(List.of());
+        return Numbers.size() < 2
+            ? Optional.empty()
+            : Parse(Numbers.getLast(), Numbers.getFirst(), Source.Command);
     }
 
     private static Optional<WindowSize> DetectEnvironment() {

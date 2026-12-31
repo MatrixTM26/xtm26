@@ -7,16 +7,26 @@ import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class ExceptionHandler {
-    private enum Resource { System, Config, Exception, ExceptionHandler }
+    private enum Resource {
+        System,
+        Config,
+        Exception,
+        ExceptionHandler
+    }
 
-    private enum Setting { InternalPackages, ReportFormat, CauseFormat }
+    private enum Setting {
+        InternalPackages,
+        ReportFormat,
+        CauseFormat
+    }
 
     @FunctionalInterface
     public interface Task {
         void Run() throws Exception;
     }
 
-    private ExceptionHandler() {}
+    private ExceptionHandler() {
+    }
 
     public static void Install() {
         Thread.setDefaultUncaughtExceptionHandler((_, Failure) -> Handle(Failure));
@@ -54,9 +64,17 @@ public final class ExceptionHandler {
     private static String Describe(Throwable Failure) {
         var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Exception, Resource.ExceptionHandler);
         var Internal = Settings.Items(Setting.InternalPackages);
-        var Location = Arrays.stream(Failure.getStackTrace()).filter(Frame -> Internal.stream().noneMatch(Frame.getClassName()::startsWith)).findFirst().map(StackTraceElement::toString).orElse(Symbol.Dash);
-        var Report = Settings.Text(Setting.ReportFormat).formatted(Failure.getClass().getSimpleName(), Failure.getMessage(), Location);
+        var Location = Arrays.stream(Failure.getStackTrace())
+            .filter(Frame -> Internal.stream().noneMatch(Frame.getClassName()::startsWith))
+            .findFirst()
+            .map(StackTraceElement::toString)
+            .orElse(Symbol.Dash);
+        var Report = Settings.Text(Setting.ReportFormat)
+            .formatted(Failure.getClass().getSimpleName(), Failure.getMessage(), Location);
         var Cause = Failure.getCause();
-        return Cause == null ? Report : Settings.Text(Setting.CauseFormat).formatted(Report, Cause.getClass().getSimpleName(), Cause.getMessage());
+        return Cause == null
+            ? Report
+            : Settings.Text(Setting.CauseFormat)
+            .formatted(Report, Cause.getClass().getSimpleName(), Cause.getMessage());
     }
 }

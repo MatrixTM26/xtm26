@@ -6,12 +6,15 @@ import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.exception.TerminalException;
 
 public final class NativeFunction {
-    private NativeFunction() {}
+    private NativeFunction() {
+    }
 
     public static Optional<MethodHandle> Find(String Library, String Name, FunctionDescriptor Descriptor, Linker.Option... Options) {
         try {
             var Bridge = Linker.nativeLinker();
-            var Lookup = Library.isEmpty() ? Bridge.defaultLookup() : SymbolLookup.libraryLookup(Library, Arena.global());
+            var Lookup = Library.isEmpty()
+                ? Bridge.defaultLookup()
+                : SymbolLookup.libraryLookup(Library, Arena.global());
             return Lookup.find(Name).map(Address -> Bridge.downcallHandle(Address, Descriptor, Options));
         } catch (IllegalArgumentException | UnsupportedOperationException | IllegalCallerException Failure) {
             ExceptionHandler.Trace(Failure);

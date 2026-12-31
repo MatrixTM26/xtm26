@@ -7,17 +7,32 @@ import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.loader.ConfigLoader;
 
 public final class DisplayWidth {
-    private enum Resource { String, Config, Character, Width, DisplayWidth }
+    private enum Resource {
+        String,
+        Config,
+        Character,
+        Width,
+        DisplayWidth
+    }
 
-    private enum Setting { WideRanges, TabWidth }
+    private enum Setting {
+        WideRanges,
+        RangeSeparator,
+        TabWidth
+    }
 
-    private record Span(int Start, int End) {}
+    private record Span(int Start, int End) {
+    }
 
     private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.String, Resource.Config, Resource.Character, Resource.Width, Resource.DisplayWidth);
 
-    private static final List<Span> WideSpans = Settings.Items(Setting.WideRanges).stream().map(Item -> Item.split(Symbol.Dash)).map(Parts -> new Span(Integer.parseInt(Parts[0], 16), Integer.parseInt(Parts[1], 16))).toList();
+    private static final List<Span> WideSpans = Settings.Items(Setting.WideRanges).stream()
+        .map(Item -> Item.split(Pattern.quote(Settings.Text(Setting.RangeSeparator))))
+        .map(Parts -> new Span(Integer.parseInt(Parts[0], 16), Integer.parseInt(Parts[1], 16)))
+        .toList();
 
-    private DisplayWidth() {}
+    private DisplayWidth() {
+    }
 
     public static int Of(String Text) {
         return Escape.Strip(Text).codePoints().map(DisplayWidth::OfCodePoint).sum();
@@ -25,10 +40,12 @@ public final class DisplayWidth {
 
     private static int OfCodePoint(int Code) {
         var Type = Character.getType(Code);
-        if (Type == Character.NON_SPACING_MARK || Type == Character.ENCLOSING_MARK || Type == Character.FORMAT || Type == Character.CONTROL) {
-            return 0;
-        }
-        var Wide = Character.isEmojiPresentation(Code) || WideSpans.stream().anyMatch(Item -> Code >= Item.Start() && Code <= Item.End());
+        if (Type == Character.NON_SPACING_MARK || Type == Character.ENCLOSING_MARK
+            || Type == Character.FORMAT || Type == Character.CONTROL) {
+                return 0;
+            }
+        var Wide = Character.isEmojiPresentation(Code)
+            || WideSpans.stream().anyMatch(Item -> Code >= Item.Start() && Code <= Item.End());
         return Wide ? 2 : 1;
     }
 
@@ -42,12 +59,11 @@ public final class DisplayWidth {
         if (Of(Text) <= Width) {
             return Text;
         }
-        var Plain = Escape.Strip(Text);
-        var Room = Width - Symbol.Ellipsis.length();
+        var Room = Width - Of(Symbol.Ellipsis);
         if (Room <= 0) {
-            return Symbol.Ellipsis.substring(0, Math.max(Width, 0));
+            return Symbol.Ellipsis.substring(0, Math.clamp(Width, 0, Symbol.Ellipsis.length()));
         }
-        return Split(Plain, Room).getFirst() + Symbol.Ellipsis;
+        return CarryStyles(List.of(Split(Text, Room).getFirst())).getFirst() + Symbol.Ellipsis;
     }
 
     public static List<String> Wrap(String Text, int Width) {
