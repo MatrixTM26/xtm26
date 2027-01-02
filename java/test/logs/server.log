@@ -1,0 +1,7 @@
+[2027-01-02 09:45:00] [INFO] Hello Andi
+[2027-01-02 09:45:00] [DEBUG] Termux, 101 columns
+[2027-01-02 09:45:08] [INFO] Command: pwd
+[2027-01-02 09:45:12] [INFO] Command: clear
+[2027-01-02 09:45:14] [INFO] Command: mdm
+[2027-01-02 09:45:16] [INFO] Command: jnd
+[2027-01-02 09:45:26] [INFO] Command: cd ..
