@@ -2,7 +2,7 @@ package com.xtm26.system.signal.keyboard;
 
 import module java.base;
 
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.signal.SignalBinding;
 
 public final class KeyboardInterruptSignal {
@@ -38,7 +38,7 @@ public final class KeyboardInterruptSignal {
     }
 
     public static SignalBinding.Registration Register(Runnable Action) {
-        var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Keyboard, Resource.KeyboardInterruptSignal);
+        var Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Keyboard, Resource.KeyboardInterruptSignal);
         return SignalBinding.Bind(Settings.Text(Setting.SignalName), Action);
     }
 

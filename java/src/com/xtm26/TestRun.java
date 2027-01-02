@@ -5,7 +5,6 @@ import module java.base;
 import com.xtm26.stdio.input.ArgumentParser;
 import com.xtm26.stdio.input.TerminalPromptInput;
 import com.xtm26.stdio.input.TerminalShellPrompt;
-import com.xtm26.stdio.input.shell.PromptFrame;
 import com.xtm26.stdio.output.HelpPrinter;
 import com.xtm26.stdio.output.Logger;
 import com.xtm26.stdio.output.TerminalColor;
@@ -20,7 +19,7 @@ import com.xtm26.string.character.width.TextAlign;
 import com.xtm26.string.naming.KeyName;
 import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.exception.InputException;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.signal.keyboard.KeyPressReader;
 import com.xtm26.system.signal.keyboard.KeyboardInterruptSignal;
@@ -32,10 +31,7 @@ import com.xtm26.system.terminal.window.WindowSizeDetector;
 final class TestRun {
     private enum Resource {
         Config,
-        TestRun,
-        TestRunHelp,
-        TestRunFrame,
-        Missing
+        TestRun
     }
 
     private enum Option {
@@ -88,15 +84,19 @@ final class TestRun {
         BorderTitle,
         BorderCaption,
         LongText,
+        CustomTitle,
+        CustomCaption,
+        CustomText,
+        CustomStyle,
+        CustomAlign,
+        CustomLineColor,
+        CustomTitleColor,
+        CustomContentColor,
+        CustomMargin,
+        CustomPadding,
+        CustomWidth,
         InlineColor,
         InlineWord,
-        CompactTitle,
-        CompactText,
-        CompactAlign,
-        CompactColor,
-        CompactMargin,
-        CompactPadding,
-        CompactWidth,
         WideTitle,
         WideText,
         StyleText,
@@ -130,10 +130,12 @@ final class TestRun {
         CellSeparator,
         ShellHint,
         ShellEcho,
-        ShellTimeFormat
+        Aliases,
+        HelpFile,
+        MissingFile
     }
 
-    private final ConfigLoader.Config Text = ConfigLoader.Load(Resource.Config, Resource.TestRun);
+    private final ConfigLoader.Config Text = LibrarySettings.Load(Resource.Config, Resource.TestRun);
 
     void main(String... Arguments) {
         ExceptionHandler.Install();
@@ -143,10 +145,13 @@ final class TestRun {
     }
 
     private void Start(String[] Arguments) {
-        var Parsed = ArgumentParser.Parse(Arguments, Option.Help);
+        var Parsed = ArgumentParser.Parse(Arguments, Text.Items(Message.Aliases), Option.Help);
         Parsed.Find(Option.Level).ifPresent(Value -> Logger.SetLevel(Choose(Value, Logger.Level.class)));
         Parsed.Find(Option.Color).ifPresent(Value -> AnsiSupport.Use(Choose(Value, AnsiSupport.Mode.class)));
-        Parsed.Find(Option.LogFile).ifPresent(Logger::SetFile);
+        Parsed.Find(Option.LogFile).ifPresent(Location -> {
+            Logger.SetFilePath(Location);
+            Logger.SetFileEnable(true);
+        });
 
         if (Parsed.Has(Option.Help)) {
             ShowHelp();
@@ -189,7 +194,7 @@ final class TestRun {
 
     private void ShowHelp() {
         IO.println(Say(Message.Usage));
-        HelpPrinter.Print(Say(Message.HelpTitle), ConfigLoader.Load(Resource.Config, Resource.TestRunHelp), Option.values());
+        HelpPrinter.Print(Say(Message.HelpTitle), Say(Message.HelpFile), (Object[]) Option.values());
     }
 
     private void ShowPlatform() {
@@ -214,17 +219,18 @@ final class TestRun {
         var Base = BorderFrame.Default();
         TerminalOutputBorder.Print(Say(Message.LongText), Base.Titled(Say(Message.BorderTitle)).Captioned(Say(Message.BorderCaption)));
 
-        var Theme = BorderFrame.From(ConfigLoader.Load(Resource.Config, Resource.TestRunFrame));
+        var Custom = Base
+            .Titled(Say(Message.CustomTitle), Choose(Say(Message.CustomAlign), TextAlign.class))
+            .Captioned(Say(Message.CustomCaption))
+            .Styled(Choose(Say(Message.CustomStyle), BorderStyle.class))
+            .Colored(BorderColor.LineColor, Say(Message.CustomLineColor))
+            .Colored(BorderColor.TitleColor, Say(Message.CustomTitleColor))
+            .Colored(BorderColor.ContentColor, Say(Message.CustomContentColor))
+            .Margined(BorderSpacing.Of(Text.Numbers(Message.CustomMargin)))
+            .Padded(BorderSpacing.Of(Text.Numbers(Message.CustomPadding)))
+            .Limited(Text.Number(Message.CustomWidth));
         var Word = TerminalColor.Of(Say(Message.InlineColor)).Paint(Say(Message.InlineWord));
-        TerminalOutputBorder.Print(Say(Message.CompactText, Word), Theme);
-
-        var Compact = Base
-            .Titled(Say(Message.CompactTitle), Choose(Say(Message.CompactAlign), TextAlign.class))
-            .Colored(BorderColor.TitleColor, Say(Message.CompactColor))
-            .Margined(BorderSpacing.From(Text, Message.CompactMargin))
-            .Padded(BorderSpacing.From(Text, Message.CompactPadding))
-            .Limited(Text.Number(Message.CompactWidth));
-        TerminalOutputBorder.Print(Say(Message.CompactText, Word), Compact);
+        TerminalOutputBorder.Print(Say(Message.CustomText, Word), Custom);
 
         TerminalOutputBorder.Print(Say(Message.WideTitle), Say(Message.WideText));
         for (var Style : BorderStyle.values()) {
@@ -249,13 +255,10 @@ final class TestRun {
     }
 
     private void ShowShell() {
-        var Time = DateTimeFormatter.ofPattern(Say(Message.ShellTimeFormat));
         IO.println(Say(Message.ShellHint));
-        new TerminalShellPrompt().Run(
-            () -> PromptFrame.Default().Noted(LocalTime.now().format(Time)),
-            Command -> {
-                Logger.Info(Say(Message.ShellEcho), Command);
-                return true;
+        new TerminalShellPrompt().Run(Command -> {
+            Logger.Info(Say(Message.ShellEcho), Command);
+            return true;
         });
     }
 
@@ -300,7 +303,7 @@ final class TestRun {
     }
 
     private void ShowFailure() {
-        ExceptionHandler.Guard(() -> ConfigLoader.LoadLocal(Resource.Missing));
+        ExceptionHandler.Guard(() -> ConfigLoader.Load(Say(Message.MissingFile), Message.Usage));
         ExceptionHandler.Guard(() -> Integer.parseInt(Say(Message.BrokenNumber)));
     }
 

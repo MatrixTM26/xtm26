@@ -2,13 +2,14 @@ package com.xtm26.stdio.input;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.stdio.output.Logger;
 import com.xtm26.stdio.output.TerminalColor;
 import com.xtm26.string.character.escape.Escape;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.string.character.width.DisplayWidth;
 import com.xtm26.system.exception.ExceptionHandler;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.signal.keyboard.KeyPressReader;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
@@ -42,7 +43,7 @@ public final class TerminalPromptInput {
         SecretFormat
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.TerminalPromptInput);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.TerminalPromptInput);
 
     private TerminalPromptInput() {
     }

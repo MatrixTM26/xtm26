@@ -5,7 +5,6 @@ import module java.base;
 import com.xtm26.stdio.input.shell.PromptColor;
 import com.xtm26.stdio.input.shell.PromptFrame;
 import com.xtm26.system.exception.ExceptionHandler;
-import com.xtm26.system.loader.ConfigLoader;
 
 public final class TerminalShellPrompt {
     private enum Setting {
@@ -13,16 +12,20 @@ public final class TerminalShellPrompt {
         ExitWords
     }
 
-    private final ConfigLoader.Config Settings;
+    private final List<String> ExitWords;
     private final LineEditor Editor;
 
     public TerminalShellPrompt() {
-        this(PromptFrame.Defaults());
+        this(PromptFrame.Defaults().Number(Setting.HistorySize), PromptFrame.Defaults().Items(Setting.ExitWords));
     }
 
-    public TerminalShellPrompt(ConfigLoader.Config Custom) {
-        this.Settings = Custom.Over(PromptFrame.Defaults());
-        this.Editor = new LineEditor(Settings.Number(Setting.HistorySize));
+    public TerminalShellPrompt(int HistorySize, List<String> ExitWords) {
+        this.ExitWords = List.copyOf(ExitWords);
+        this.Editor = new LineEditor(HistorySize);
+    }
+
+    public Optional<String> Read() {
+        return Read(PromptFrame.Default());
     }
 
     public Optional<String> Read(PromptFrame Frame) {
@@ -30,8 +33,11 @@ public final class TerminalShellPrompt {
         return Editor.Read(Frame.Prefix(), Frame.Colors().Get(PromptColor.InputColor));
     }
 
+    public void Run(Predicate<String> Handler) {
+        Run(PromptFrame::Default, Handler);
+    }
+
     public void Run(Supplier<PromptFrame> Frame, Predicate<String> Handler) {
-        var ExitWords = Settings.Items(Setting.ExitWords);
         var Running = new AtomicBoolean(true);
 
         while (Running.get()) {

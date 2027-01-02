@@ -4,7 +4,7 @@ import module java.base;
 
 import com.xtm26.stdio.output.Logger;
 import com.xtm26.string.character.symbol.Symbol;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class ExceptionHandler {
     private enum Resource {
@@ -61,8 +61,12 @@ public final class ExceptionHandler {
         Logger.Debug(Buffer.toString().stripTrailing());
     }
 
+    private static String MessageOf(Throwable Failure) {
+        return Objects.requireNonNullElse(Failure.getMessage(), Symbol.Dash);
+    }
+
     private static String Describe(Throwable Failure) {
-        var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Exception, Resource.ExceptionHandler);
+        var Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Exception, Resource.ExceptionHandler);
         var Internal = Settings.Items(Setting.InternalPackages);
         var Location = Arrays.stream(Failure.getStackTrace())
             .filter(Frame -> Internal.stream().noneMatch(Frame.getClassName()::startsWith))
@@ -70,11 +74,11 @@ public final class ExceptionHandler {
             .map(StackTraceElement::toString)
             .orElse(Symbol.Dash);
         var Report = Settings.Text(Setting.ReportFormat)
-            .formatted(Failure.getClass().getSimpleName(), Failure.getMessage(), Location);
+            .formatted(Failure.getClass().getSimpleName(), MessageOf(Failure), Location);
         var Cause = Failure.getCause();
         return Cause == null
             ? Report
             : Settings.Text(Setting.CauseFormat)
-            .formatted(Report, Cause.getClass().getSimpleName(), Cause.getMessage());
+            .formatted(Report, Cause.getClass().getSimpleName(), MessageOf(Cause));
     }
 }

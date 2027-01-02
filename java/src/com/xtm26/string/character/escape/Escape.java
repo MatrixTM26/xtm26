@@ -2,8 +2,9 @@ package com.xtm26.string.character.escape;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.symbol.Symbol;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class Escape {
     private enum Resource {
@@ -31,7 +32,7 @@ public final class Escape {
         SequencePattern
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.String, Resource.Config, Resource.Character, Resource.Escape, Resource.Escape);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.String, Resource.Config, Resource.Character, Resource.Escape, Resource.Escape);
 
     private static final String ControlSequence =
         Settings.Text(Name.Control) + Settings.Text(Name.SequenceIntroducer);

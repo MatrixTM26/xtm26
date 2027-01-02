@@ -4,5 +4,6 @@ public enum PromptColor {
     SymbolColor,
     TitleColor,
     NoteColor,
+    MarkColor,
     InputColor
 }

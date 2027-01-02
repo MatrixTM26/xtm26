@@ -2,8 +2,10 @@ package com.xtm26.stdio.input;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.naming.KeyName;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.exception.InputException;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class ArgumentParser {
     private enum Resource {
@@ -18,21 +20,20 @@ public final class ArgumentParser {
         ValueSeparator,
         Terminator,
         FlagValue,
-        Aliases,
         AliasSeparator
     }
 
     public record Parsed(Map<String, String> Options, List<String> Values) {
-        public boolean Has(Enum<?> Key) {
+        public boolean Has(Object Key) {
             return Options.containsKey(KeyName.Of(Key));
         }
 
-        public Optional<String> Find(Enum<?> Key) {
+        public Optional<String> Find(Object Key) {
             return Optional.ofNullable(Options.get(KeyName.Of(Key)));
         }
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.ArgumentParser);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.ArgumentParser);
 
     private ArgumentParser() {
     }
@@ -42,13 +43,14 @@ public final class ArgumentParser {
     }
 
     public static Parsed Parse(String[] Tokens, Enum<?>... Flags) {
+        return Parse(Tokens, List.of(), Flags);
+    }
+
+    public static Parsed Parse(String[] Tokens, List<String> Pairs, Enum<?>... Flags) {
         var Prefix = Prefix();
         var Separator = Pattern.quote(Settings.Text(Setting.ValueSeparator));
         var Switches = Arrays.stream(Flags).map(KeyName::Of).collect(Collectors.toSet());
-        var Divider = Pattern.quote(Settings.Text(Setting.AliasSeparator));
-        var Aliases = Settings.Items(Setting.Aliases).stream()
-            .map(Pair -> Pair.split(Divider, 2))
-            .collect(Collectors.toMap(Pair -> Pair[0], Pair -> Pair[1]));
+        var Aliases = Aliases(Pairs);
         var Queue = new ArrayDeque<>(Arrays.asList(Tokens));
         var Options = new LinkedHashMap<String, String>();
         var Values = new ArrayList<String>();
@@ -76,5 +78,18 @@ public final class ArgumentParser {
                 }
         }
         return new Parsed(Collections.unmodifiableMap(Options), List.copyOf(Values));
+    }
+
+    private static Map<String, String> Aliases(List<String> Pairs) {
+        var Divider = Pattern.quote(Settings.Text(Setting.AliasSeparator));
+        var Result = new HashMap<String, String>();
+        for (var Pair : Pairs) {
+            var Parts = Pair.split(Divider, 2);
+            if (Parts.length < 2) {
+                throw new InputException(Pair);
+            }
+            Result.put(Parts[0], Parts[1]);
+        }
+        return Result;
     }
 }

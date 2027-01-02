@@ -2,10 +2,11 @@ package com.xtm26.system.terminal.window;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.foreign.NativeFunction;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.process.ProcessRunner;
 import com.xtm26.system.terminal.console.WindowsConsole;
@@ -74,7 +75,7 @@ public final class WindowSizeDetector {
         MaximumRows
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.WindowSizeDetector);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.WindowSizeDetector);
 
     private WindowSizeDetector() {
     }
@@ -99,6 +100,9 @@ public final class WindowSizeDetector {
     }
 
     private static Optional<WindowSize> DetectUnix() {
+        if (!WindowSizeDetector.class.getModule().isNativeAccessEnabled()) {
+            return Optional.empty();
+        }
         var Request = Settings.Number(PlatformDetector.Current() == PlatformDetector.Platform.Mac
             ? Setting.MacRequest
             : Setting.LinuxRequest);

@@ -2,8 +2,9 @@ package com.xtm26.stdio.output;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.escape.Escape;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
 public record TerminalColor(List<String> Codes) {
@@ -22,7 +23,7 @@ public record TerminalColor(List<String> Codes) {
         TrueColorFormat
     }
 
-    private static final ConfigLoader.Config Palette = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Terminal, Resource.TerminalColor);
+    private static final ConfigLoader.Config Palette = LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Terminal, Resource.TerminalColor);
 
     public static TerminalColor Of(String Names) {
         var Separator = Pattern.quote(Palette.Text(Setting.CombineSeparator));
@@ -45,7 +46,8 @@ public record TerminalColor(List<String> Codes) {
     }
 
     private static String Resolve(String Name) {
-        if (Name.isEmpty() || Name.matches(Palette.Text(Setting.CodePattern))) {
+        var Code = Palette.Text(Setting.CodePattern);
+        if (Name.isEmpty() || Name.matches(Code)) {
             return Name;
         }
         if (Name.matches(Palette.Text(Setting.HexPattern))) {
@@ -54,7 +56,7 @@ public record TerminalColor(List<String> Codes) {
                 .formatted(Value >> 16, (Value >> 8) & 0xFF, Value & 0xFF);
         }
         var Named = Palette.Values().getProperty(Name.toLowerCase(Locale.ROOT));
-        if (Named == null) {
+        if (Named == null || !Named.isBlank() && !Named.strip().matches(Code)) {
             throw Palette.Invalid(Name, null);
         }
         return Named.strip();

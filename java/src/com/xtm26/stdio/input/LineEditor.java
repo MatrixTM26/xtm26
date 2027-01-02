@@ -16,7 +16,7 @@ public final class LineEditor {
     private final List<String> History = new ArrayList<>();
 
     public LineEditor(int Capacity) {
-        this.Capacity = Capacity;
+        this.Capacity = Math.max(Capacity, 0);
     }
 
     public Optional<String> Read(String Prefix, TerminalColor Color) {
@@ -42,9 +42,10 @@ public final class LineEditor {
         var Draft = Symbol.Empty;
         var Position = History.size();
         var Cursor = 0;
+        var Room = Math.max(WindowSizeDetector.Detect().Columns() - DisplayWidth.Of(Prefix) - 1, 1);
 
         while (true) {
-            Draw(Prefix, Color, Letters, Cursor);
+            Draw(Prefix, Color, Letters, Cursor, Room);
             var Press = Keys.Read();
             switch (Press.Type()) {
                 case Text -> Letters.add(Cursor++, Press.Value());
@@ -106,8 +107,7 @@ public final class LineEditor {
         return Result;
     }
 
-    private static void Draw(String Prefix, TerminalColor Color, List<String> Letters, int Cursor) {
-        var Room = Math.max(WindowSizeDetector.Detect().Columns() - DisplayWidth.Of(Prefix) - 1, 1);
+    private static void Draw(String Prefix, TerminalColor Color, List<String> Letters, int Cursor, int Room) {
         var Start = 0;
         while (Width(Letters, Start, Cursor) > Room) {
             Start++;

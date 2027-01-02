@@ -2,9 +2,10 @@ package com.xtm26.stdio.output;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.escape.Escape;
 import com.xtm26.string.character.symbol.Symbol;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.terminal.TerminalWriter;
 
 public final class Logger {
@@ -39,24 +40,59 @@ public final class Logger {
         LineToken
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Logger, Resource.Logger);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Logger, Resource.Logger);
+
+    private static final Map<Level, TerminalColor> Colors = new ConcurrentHashMap<>();
 
     private static volatile Level Minimum = Settings.Choice(Setting.Level, Level.class);
     private static volatile boolean Detailed = Settings.Flag(Setting.Verbose);
-    private static volatile String Target = Settings.Flag(Setting.FileEnable)
-        ? Settings.Text(Setting.FilePath)
-        : Symbol.Empty;
+    private static volatile boolean ConsoleTime = Settings.Flag(Setting.ConsoleTime);
+    private static volatile boolean FileEnabled = Settings.Flag(Setting.FileEnable);
+    private static volatile String FilePath = Settings.Text(Setting.FilePath);
+    private static volatile DateTimeFormatter Clock =
+        DateTimeFormatter.ofPattern(Settings.Text(Setting.TimeFormat));
+    private static volatile TerminalColor Bracket = TerminalColor.From(Settings, Setting.ColorBracket);
+
+    static {
+        for (var Item : Level.values()) {
+            Colors.put(Item, TerminalColor.From(Settings, ColorOf(Item)));
+        }
+    }
 
     private Logger() {
     }
 
     public static void SetLevel(Level Value) {
         Minimum = Value;
-        Detailed = Detailed || Value == Level.Verbose;
+        Detailed = Value == Level.Verbose;
     }
 
-    public static void SetFile(String Location) {
-        Target = Location;
+    public static void SetVerbose(boolean Value) {
+        Detailed = Value;
+    }
+
+    public static void SetConsoleTime(boolean Value) {
+        ConsoleTime = Value;
+    }
+
+    public static void SetFileEnable(boolean Value) {
+        FileEnabled = Value;
+    }
+
+    public static void SetFilePath(String Location) {
+        FilePath = Location;
+    }
+
+    public static void SetTimeFormat(String Value) {
+        Clock = DateTimeFormatter.ofPattern(Value);
+    }
+
+    public static void SetColor(Level Value, String Names) {
+        Colors.put(Value, TerminalColor.Of(Names));
+    }
+
+    public static void SetBracketColor(String Names) {
+        Bracket = TerminalColor.Of(Names);
     }
 
     private static boolean IsVisible(Level Value) {
@@ -102,16 +138,15 @@ public final class Logger {
         }
         var Text = Format(Message, Arguments);
         var Tag = Current.name().toUpperCase(Locale.ROOT);
-        var Time = Bracketed(Timestamp()) + Symbol.Space;
-        var Bracket = TerminalColor.From(Settings, Setting.ColorBracket);
+        var Time = Bracketed(LocalDateTime.now().format(Clock)) + Symbol.Space;
 
-        IO.println((Settings.Flag(Setting.ConsoleTime) ? Time : Symbol.Empty)
+        IO.println((ConsoleTime ? Time : Symbol.Empty)
             + Bracket.Paint(Symbol.LeftSquareBracket)
-            + TerminalColor.From(Settings, ColorOf(Current)).Paint(Tag)
+            + Colors.get(Current).Paint(Tag)
             + Bracket.Paint(Symbol.RightSquareBracket)
             + Symbol.Space + Text);
 
-        if (!Target.isEmpty()) {
+        if (FileEnabled && !FilePath.isEmpty()) {
             Store(Time + Bracketed(Tag) + Symbol.Space + Escape.Strip(Text));
         }
     }
@@ -130,10 +165,6 @@ public final class Logger {
         return Symbol.LeftSquareBracket + Text + Symbol.RightSquareBracket;
     }
 
-    private static String Timestamp() {
-        return LocalDateTime.now().format(DateTimeFormatter.ofPattern(Settings.Text(Setting.TimeFormat)));
-    }
-
     private static String Format(String Message, Object... Arguments) {
         if (Arguments.length == 0) {
             return Message.replace(Settings.Text(Setting.LineToken), System.lineSeparator());
@@ -147,7 +178,7 @@ public final class Logger {
 
     private static void Store(String Line) {
         try {
-            var Location = Path.of(Target).toAbsolutePath();
+            var Location = Path.of(FilePath).toAbsolutePath();
             Files.createDirectories(Location.getParent());
             Files.writeString(Location, Line + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException | IllegalArgumentException | SecurityException Failure) {

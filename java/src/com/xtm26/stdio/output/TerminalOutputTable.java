@@ -8,7 +8,8 @@ import com.xtm26.stdio.output.border.BorderFrame;
 import com.xtm26.stdio.output.border.BorderStyle;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.string.character.width.DisplayWidth;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.string.character.width.TextAlign;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class TerminalOutputTable {
     private enum Resource {
@@ -19,11 +20,16 @@ public final class TerminalOutputTable {
         TerminalOutputTable
     }
 
+    private enum Setting {
+        ContentAlign
+    }
+
     private TerminalOutputTable() {
     }
 
     public static BorderFrame DefaultFrame() {
-        return BorderFrame.From(ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Terminal, Resource.TerminalOutputTable));
+        var Settings = LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Terminal, Resource.TerminalOutputTable);
+        return BorderFrame.Default().Aligned(Settings.Choice(Setting.ContentAlign, TextAlign.class));
     }
 
     public static void Print(List<String> Headers, List<List<String>> Rows, BorderFrame Frame) {

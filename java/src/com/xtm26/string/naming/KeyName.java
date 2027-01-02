@@ -10,7 +10,10 @@ public final class KeyName {
     private KeyName() {
     }
 
-    public static String Of(Enum<?> Item) {
+    public static String Of(Object Key) {
+        if (!(Key instanceof Enum<?> Item)) {
+            return Key.toString();
+        }
         var Result = new StringBuilder();
         for (var Letter : Item.name().toCharArray()) {
             if (Character.isUpperCase(Letter) && !Result.isEmpty()) {
@@ -22,9 +25,16 @@ public final class KeyName {
     }
 
     public static String ResourcePath(Stream<? extends Enum<?>> Segments, Enum<?> Extension) {
-        var Result = new StringBuilder();
-        Segments.forEach(Segment -> Result.append(Slash).append(Of(Segment)));
-        return Result.append(Dot).append(Of(Extension)).toString();
+        var Folders = Segments.map(KeyName::Of).collect(Collectors.joining(String.valueOf(Slash)));
+        return Folders + Dot + Of(Extension);
+    }
+
+    public static String Relative(String Location) {
+        var Start = 0;
+        while (Start < Location.length() && Location.charAt(Start) == Slash) {
+            Start++;
+        }
+        return Location.substring(Start);
     }
 
     public static <T extends Enum<T>> Optional<T> Match(String Value, Class<T> Type) {

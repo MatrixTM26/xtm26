@@ -2,10 +2,16 @@ package com.xtm26.stdio.output.border;
 
 import module java.base;
 
-import com.xtm26.string.naming.KeyName;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.exception.InputException;
 
 public record BorderSpacing(int Top, int Right, int Bottom, int Left) {
+    private enum Side {
+        Top,
+        Right,
+        Bottom,
+        Left
+    }
+
     public BorderSpacing {
         Top = Math.max(Top, 0);
         Right = Math.max(Right, 0);
@@ -13,11 +19,10 @@ public record BorderSpacing(int Top, int Right, int Bottom, int Left) {
         Left = Math.max(Left, 0);
     }
 
-    public static BorderSpacing From(ConfigLoader.Config Settings, Enum<?> Key) {
-        var Sides = Settings.Numbers(Key);
-        if (Sides.size() != 4) {
-            throw Settings.Invalid(KeyName.Of(Key), null);
+    public static BorderSpacing Of(List<Integer> Sides) {
+        if (Sides.size() != Side.values().length) {
+            throw new InputException(Sides.toString());
         }
-        return new BorderSpacing(Sides.get(0), Sides.get(1), Sides.get(2), Sides.get(3));
+        return new BorderSpacing(Sides.get(Side.Top.ordinal()), Sides.get(Side.Right.ordinal()), Sides.get(Side.Bottom.ordinal()), Sides.get(Side.Left.ordinal()));
     }
 }

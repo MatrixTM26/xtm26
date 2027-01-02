@@ -2,8 +2,9 @@ package com.xtm26.system.platform;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.symbol.Symbol;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class PlatformDetector {
     public enum Platform {
@@ -32,7 +33,7 @@ public final class PlatformDetector {
         TerminalDevice
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Platform, Resource.PlatformDetector);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Platform, Resource.PlatformDetector);
 
     private PlatformDetector() {
     }

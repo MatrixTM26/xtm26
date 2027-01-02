@@ -2,7 +2,7 @@ package com.xtm26.stdio.output;
 
 import module java.base;
 
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.ConfigLoader;
 
 public record ColorScheme<T extends Enum<T>>(Map<T, TerminalColor> Colors) {
     public ColorScheme {

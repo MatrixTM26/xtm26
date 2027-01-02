@@ -2,11 +2,12 @@ package com.xtm26.system.signal.keyboard;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.symbol.Symbol;
 import com.xtm26.system.exception.ExceptionHandler;
 import com.xtm26.system.exception.TerminalException;
 import com.xtm26.system.foreign.NativeFunction;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.process.ProcessRunner;
 
@@ -71,6 +72,8 @@ public final class KeyPressReader implements AutoCloseable {
         EscapeCodes,
         InterruptCodes,
         EofCodes,
+        HomeCodes,
+        EndCodes,
         SequenceTerminator
     }
 
@@ -98,7 +101,7 @@ public final class KeyPressReader implements AutoCloseable {
         }
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Keyboard, Resource.KeyPressReader);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Signal, Resource.Keyboard, Resource.KeyPressReader);
 
     private final InputStream Input;
     private final MethodHandle Native;
@@ -192,6 +195,9 @@ public final class KeyPressReader implements AutoCloseable {
         if (Control.isPresent()) {
             return KeyPress.Of(Control.get());
         }
+        if (Character.isISOControl(First)) {
+            return KeyPress.Of(Key.Unknown);
+        }
         var Length = First >= 0xF0 ? 4 : First >= 0xE0 ? 3 : First >= 0xC0 ? 2 : 1;
         var Bytes = new byte[Length];
         Bytes[0] = (byte) First;
@@ -241,6 +247,9 @@ public final class KeyPressReader implements AutoCloseable {
         if (Control.isPresent()) {
             return KeyPress.Of(Control.get());
         }
+        if (Character.isISOControl(Code)) {
+            return KeyPress.Of(Key.Unknown);
+        }
         var Value = new StringBuilder().append((char) Code);
         if (Character.isHighSurrogate((char) Code)) {
             Value.append((char) NativeFunction.Call(Native));
@@ -249,7 +258,7 @@ public final class KeyPressReader implements AutoCloseable {
     }
 
     private Optional<Key> Control(int Code) {
-        return Map.of(Setting.EnterCodes, Key.Enter, Setting.BackspaceCodes, Key.Backspace, Setting.TabCodes, Key.Tab, Setting.InterruptCodes, Key.Interrupt, Setting.EofCodes, Key.EndOfInput)
+        return Map.of(Setting.EnterCodes, Key.Enter, Setting.BackspaceCodes, Key.Backspace, Setting.TabCodes, Key.Tab, Setting.InterruptCodes, Key.Interrupt, Setting.EofCodes, Key.EndOfInput, Setting.HomeCodes, Key.Home, Setting.EndCodes, Key.End)
             .entrySet().stream()
             .filter(Entry -> Matches(Entry.getKey(), Code))
             .map(Map.Entry::getValue)

@@ -2,8 +2,9 @@ package com.xtm26.system.terminal.console;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.system.foreign.NativeFunction;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class WindowsConsole {
     private enum Resource {
@@ -20,7 +21,7 @@ public final class WindowsConsole {
         OutputHandle
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Console, Resource.WindowsConsole);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Console, Resource.WindowsConsole);
 
     private WindowsConsole() {
     }

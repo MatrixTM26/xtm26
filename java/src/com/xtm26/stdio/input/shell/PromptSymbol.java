@@ -8,5 +8,6 @@ public enum PromptSymbol {
     NoteOpen,
     NoteClose,
     Middle,
-    Input
+    Input,
+    Mark
 }

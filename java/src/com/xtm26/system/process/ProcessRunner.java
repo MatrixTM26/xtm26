@@ -3,7 +3,7 @@ package com.xtm26.system.process;
 import module java.base;
 
 import com.xtm26.system.exception.ExceptionHandler;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class ProcessRunner {
     private enum Resource {
@@ -39,7 +39,7 @@ public final class ProcessRunner {
     }
 
     private static Optional<Outcome> Execute(ProcessBuilder Builder) {
-        var Timeout = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Process, Resource.ProcessRunner)
+        var Timeout = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Process, Resource.ProcessRunner)
             .Number(Setting.TimeoutMilliseconds);
         try (var Workers = Executors.newVirtualThreadPerTaskExecutor()) {
             var Child = Builder.start();

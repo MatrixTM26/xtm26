@@ -2,8 +2,11 @@ package com.xtm26.stdio.input.shell;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.stdio.output.ColorScheme;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
+import com.xtm26.system.platform.PlatformDetector;
+import com.xtm26.system.platform.SessionInfo;
 
 public record PromptFrame(String Title, String Note, Map<PromptSymbol, String> Symbols, ColorScheme<PromptColor> Colors) {
     private enum Resource {
@@ -14,8 +17,15 @@ public record PromptFrame(String Title, String Note, Map<PromptSymbol, String> S
     }
 
     private enum Setting {
-        Title,
-        Note
+        HostMark,
+        HostMarkFallback,
+        TopFallback,
+        MiddleFallback,
+        InputFallback,
+        RootMark,
+        RootSymbolColor,
+        RootTitleColor,
+        RootMarkColor
     }
 
     public PromptFrame {
@@ -23,16 +33,30 @@ public record PromptFrame(String Title, String Note, Map<PromptSymbol, String> S
     }
 
     public static PromptFrame Default() {
-        return From(Defaults());
-    }
-
-    public static PromptFrame From(ConfigLoader.Config Custom) {
-        var Settings = Custom.Over(Defaults());
+        var Settings = Defaults();
         var Symbols = new EnumMap<PromptSymbol, String>(PromptSymbol.class);
         for (var Part : PromptSymbol.values()) {
             Symbols.put(Part, Settings.Text(Part));
         }
-        return new PromptFrame(Settings.Text(Setting.Title), Settings.Text(Setting.Note), Symbols, ColorScheme.From(Settings, PromptColor.class));
+        Symbols.put(PromptSymbol.Top, Encodable(Settings, PromptSymbol.Top, Setting.TopFallback));
+        Symbols.put(PromptSymbol.Middle, Encodable(Settings, PromptSymbol.Middle, Setting.MiddleFallback));
+        Symbols.put(PromptSymbol.Input, Encodable(Settings, PromptSymbol.Input, Setting.InputFallback));
+
+        var Title = SessionInfo.UserName()
+            + Encodable(Settings, Setting.HostMark, Setting.HostMarkFallback)
+            + SessionInfo.HostName();
+        var Frame = new PromptFrame(Title, SessionInfo.Directory(), Symbols, ColorScheme.From(Settings, PromptColor.class));
+
+        return SessionInfo.IsRoot()
+            ? Frame.Shaped(PromptSymbol.Mark, Settings.Text(Setting.RootMark))
+            .Colored(PromptColor.SymbolColor, Settings.Text(Setting.RootSymbolColor))
+            .Colored(PromptColor.TitleColor, Settings.Text(Setting.RootTitleColor))
+            .Colored(PromptColor.MarkColor, Settings.Text(Setting.RootMarkColor))
+            : Frame;
+    }
+
+    public static ConfigLoader.Config Defaults() {
+        return LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.TerminalShellPrompt);
     }
 
     public PromptFrame Titled(String Value) {
@@ -54,34 +78,35 @@ public record PromptFrame(String Title, String Note, Map<PromptSymbol, String> S
     }
 
     public List<String> Header() {
-        var Line = new StringBuilder(Mark(PromptSymbol.Top));
+        var Line = new StringBuilder(Drawn(PromptSymbol.Top));
         if (!Title.isEmpty()) {
             Line.append(Segment(PromptSymbol.TitleOpen, PromptColor.TitleColor, Title, PromptSymbol.TitleClose));
         }
         if (!Title.isEmpty() && !Note.isEmpty()) {
-            Line.append(Mark(PromptSymbol.Separator));
+            Line.append(Drawn(PromptSymbol.Separator));
         }
         if (!Note.isEmpty()) {
             Line.append(Segment(PromptSymbol.NoteOpen, PromptColor.NoteColor, Note, PromptSymbol.NoteClose));
         }
         return Symbols.get(PromptSymbol.Middle).isEmpty()
             ? List.of(Line.toString())
-            : List.of(Line.toString(), Mark(PromptSymbol.Middle));
+            : List.of(Line.toString(), Drawn(PromptSymbol.Middle));
     }
 
     public String Prefix() {
-        return Mark(PromptSymbol.Input);
+        return Drawn(PromptSymbol.Input) + Colors.Paint(PromptColor.MarkColor, Symbols.get(PromptSymbol.Mark));
+    }
+
+    private static String Encodable(ConfigLoader.Config Settings, Object Key, Object Fallback) {
+        var Value = Settings.Text(Key);
+        return PlatformDetector.CanEncode(Value) ? Value : Settings.Text(Fallback);
     }
 
     private String Segment(PromptSymbol Open, PromptColor Part, String Text, PromptSymbol Close) {
-        return Mark(Open) + Colors.Paint(Part, Text) + Mark(Close);
+        return Drawn(Open) + Colors.Paint(Part, Text) + Drawn(Close);
     }
 
-    private String Mark(PromptSymbol Part) {
+    private String Drawn(PromptSymbol Part) {
         return Colors.Paint(PromptColor.SymbolColor, Symbols.get(Part));
-    }
-
-    public static ConfigLoader.Config Defaults() {
-        return ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Input, Resource.TerminalShellPrompt);
     }
 }

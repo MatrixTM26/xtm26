@@ -2,8 +2,9 @@ package com.xtm26.system.terminal.ansi;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.system.foreign.NativeFunction;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
 import com.xtm26.system.terminal.console.WindowsConsole;
 
@@ -33,7 +34,7 @@ public final class AnsiSupport {
         VirtualTerminalFlag
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Ansi, Resource.AnsiSupport);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Ansi, Resource.AnsiSupport);
 
     private static volatile Mode Selected = Settings.Choice(Setting.ColorMode, Mode.class);
     private static Boolean WindowsReady;

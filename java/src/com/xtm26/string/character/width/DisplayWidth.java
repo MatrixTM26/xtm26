@@ -2,9 +2,10 @@ package com.xtm26.string.character.width;
 
 import module java.base;
 
+import com.xtm26.ConfigLoader;
 import com.xtm26.string.character.escape.Escape;
 import com.xtm26.string.character.symbol.Symbol;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class DisplayWidth {
     private enum Resource {
@@ -24,7 +25,7 @@ public final class DisplayWidth {
     private record Span(int Start, int End) {
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.String, Resource.Config, Resource.Character, Resource.Width, Resource.DisplayWidth);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.String, Resource.Config, Resource.Character, Resource.Width, Resource.DisplayWidth);
 
     private static final List<Span> WideSpans = Settings.Items(Setting.WideRanges).stream()
         .map(Item -> Item.split(Pattern.quote(Settings.Text(Setting.RangeSeparator))))

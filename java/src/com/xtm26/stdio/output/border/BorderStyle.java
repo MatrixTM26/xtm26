@@ -1,7 +1,7 @@
 package com.xtm26.stdio.output.border;
 
 import com.xtm26.string.naming.KeyName;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
 
 public enum BorderStyle {
@@ -39,7 +39,7 @@ public enum BorderStyle {
     }
 
     public String Glyphs() {
-        var Settings = ConfigLoader.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Border, Resource.BorderStyle);
+        var Settings = LibrarySettings.Load(Resource.Stdio, Resource.Config, Resource.Output, Resource.Border, Resource.BorderStyle);
         var Choice = PlatformDetector.CanEncode(Settings.Text(this))
             ? this
             : Settings.Choice(Setting.Fallback, BorderStyle.class);

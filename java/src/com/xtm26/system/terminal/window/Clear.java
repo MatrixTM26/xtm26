@@ -2,10 +2,10 @@ package com.xtm26.system.terminal.window;
 
 import com.xtm26.string.character.escape.Escape;
 import com.xtm26.string.character.symbol.Symbol;
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 import com.xtm26.system.platform.PlatformDetector;
-import com.xtm26.system.terminal.TerminalWriter;
 import com.xtm26.system.process.ProcessRunner;
+import com.xtm26.system.terminal.TerminalWriter;
 import com.xtm26.system.terminal.ansi.AnsiSupport;
 
 public final class Clear {
@@ -33,7 +33,7 @@ public final class Clear {
             TerminalWriter.Write(Escape.CursorHome + Escape.ClearScreen + Escape.ClearScrollback);
             return;
         }
-        var Settings = ConfigLoader.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.Clear);
+        var Settings = LibrarySettings.Load(Resource.System, Resource.Config, Resource.Terminal, Resource.Window, Resource.Clear);
         ProcessRunner.Interact(Settings.Items(
             PlatformDetector.IsWindows() ? Setting.WindowsCommand : Setting.UnixCommand));
     }

@@ -1,6 +1,7 @@
 package com.xtm26.string.character.symbol;
 
-import com.xtm26.system.loader.ConfigLoader;
+import com.xtm26.ConfigLoader;
+import com.xtm26.system.loader.LibrarySettings;
 
 public final class Symbol {
     private enum Resource {
@@ -28,7 +29,7 @@ public final class Symbol {
         Empty
     }
 
-    private static final ConfigLoader.Config Settings = ConfigLoader.Load(Resource.String, Resource.Config, Resource.Character, Resource.Symbol, Resource.Symbol);
+    private static final ConfigLoader.Config Settings = LibrarySettings.Load(Resource.String, Resource.Config, Resource.Character, Resource.Symbol, Resource.Symbol);
 
     public static final String LeftSquareBracket = Settings.Text(Name.LeftSquareBracket);
     public static final String RightSquareBracket = Settings.Text(Name.RightSquareBracket);
